@@ -5,6 +5,14 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 6 — Reviews, Roadmap & Backup — 2026-06-07
+- 104-Week Roadmap: progress header, 104-cell grid + table views, mark-complete
+  with optimistic updates, V3-enriched fields.
+- Weekly Reviews (structured form with character/application checks), Decision Log
+  (compass/taqwa check), Glossary (Arabic-safe), and a hierarchical Taxonomy tree.
+- Backup completed: JSON + CSV-zip + XLSX exports, and a guarded restore-from-JSON
+  flow (replace-all confirmation). Settings page with governing principles.
+
 ### Phase 5 — Distribution Layer — 2026-06-07
 - Content Ideas, Shorts Pipeline (Table + Board), Long-Form Pipeline (Table +
   Board), Publications, and Content Templates.

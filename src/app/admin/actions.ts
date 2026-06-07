@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { importWorkbook } from "@/server/import/importer";
 import { importV3Workbook } from "@/server/import/v3";
 import type { ImportReport } from "@/server/import/importer";
+import { restoreFromJson, type JsonBackup } from "@/server/backup/backup";
 
 function kaPath() {
   return path.resolve(
@@ -40,5 +41,19 @@ export async function runImportAction(opts: {
     return { ok: true, reports };
   } catch (e) {
     return { ok: false, reports: [], error: (e as Error).message };
+  }
+}
+
+export async function restoreAction(
+  json: string
+): Promise<{ ok: boolean; restored?: number; error?: string }> {
+  try {
+    const backup = JSON.parse(json) as JsonBackup;
+    const { restored } = await restoreFromJson(backup);
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { ok: true, restored };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
   }
 }
