@@ -2,7 +2,7 @@
 
 import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
-  Tooltip as RTooltip, Legend,
+  Tooltip as RTooltip,
 } from "recharts";
 
 const TEAL = "hsl(187 42% 40%)";

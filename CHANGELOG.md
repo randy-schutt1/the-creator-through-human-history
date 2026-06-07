@@ -5,6 +5,14 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Reliability, Postgres & E2E — 2026-06-07
+- Migrated the data layer to a dedicated Postgres `tcthh` schema, with Supabase-compatible
+  postgres-js for hosted use and persistent PGlite locally.
+- Added working ESLint configuration and desktop/mobile Playwright smoke coverage.
+- Upgraded Next.js from 15.1.3 to the security-patched 15.1.11 release.
+- Fixed mobile command-palette labeling, dialog accessibility warnings, and CLI database
+  connections that prevented seed/import/backup/export commands from exiting.
+
 ### Phase 7 — Polish, Wiring & Docs — 2026-06-07
 - Mobile navigation drawer (the sidebar was desktop-only) for tablet/phone usability.
 - Production build verified across all routes; full nav sweep (24 routes) green.

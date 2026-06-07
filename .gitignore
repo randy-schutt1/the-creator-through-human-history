@@ -15,6 +15,7 @@ next-env.d.ts
 # Local database + backups (data is local-first, not committed)
 data/*.db
 data/*.db-*
+data/pglite/
 data/backups/
 data/tmp/
 
@@ -30,3 +31,5 @@ test-results/
 *.log
 .idea/
 .vscode/
+.vercel
+data/seed/

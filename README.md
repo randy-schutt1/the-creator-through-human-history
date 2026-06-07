@@ -15,9 +15,10 @@ text, hadith gradings, citations, dates, or scholar positions.
 
 ## Status
 
-🟢 **MVP complete — Phases 0–7.** All four layers are built and wired to a local SQLite
-database seeded from the workbooks. Production build passes, 14 tests pass, all 24 routes
-render, and `./start.sh` launches the app. Not deployed (by design).
+🟢 **MVP complete — Phases 0–7.** All four layers are built and wired to Postgres:
+embedded, persistent PGlite for local use and Supabase-compatible hosted Postgres when a
+Postgres `DATABASE_URL` is configured. Production build, lint, 14 data tests, and 7
+desktop/mobile E2E checks pass.
 
 See [`docs/FINAL_REVIEW_REPORT.md`](docs/FINAL_REVIEW_REPORT.md) for the full review,
 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the phase plan, and
@@ -34,16 +35,16 @@ See [`docs/FINAL_REVIEW_REPORT.md`](docs/FINAL_REVIEW_REPORT.md) for the full re
 
 ## Tech stack
 
-Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · SQLite (`better-sqlite3`) ·
+Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · Postgres / PGlite ·
 Drizzle ORM · Zod · TanStack Table · Recharts · SheetJS · Vitest + Playwright · pnpm.
-The DB layer is abstracted so SQLite can later migrate to PostgreSQL without rewriting the
-app. Rationale in [`DECISION_LOG.md`](DECISION_LOG.md).
+The same Postgres schema runs locally and against Supabase. Rationale in
+[`DECISION_LOG.md`](DECISION_LOG.md).
 
 ## Repository layout
 
 ```
 reference/   Untouched original source files (workbooks, manual, build prompt, UI mockup)
-data/        imports/ (workbooks the importer reads) · app.db (local, gitignored) · backups/
+data/        imports/ (workbooks the importer reads) · pglite/ (local, gitignored) · backups/
 docs/        Architecture, plan, header inventory, future roadmap, final review report
 scripts/     import / seed / backup / export CLIs (added in later phases)
 src/         Next.js app, components, server (db/schema/repositories/services), lib
@@ -55,7 +56,7 @@ tests/       Vitest + Playwright
 ```bash
 pnpm install
 cp .env.example .env
-pnpm db:migrate     # create the SQLite schema
+pnpm db:migrate     # create the Postgres/PGlite schema
 pnpm db:seed        # import both workbooks
 pnpm dev            # http://localhost:3023  (or ./start.sh)
 ```
@@ -89,7 +90,8 @@ re-run. Use `pnpm import:workbook:dry-run` first to see an import report (import
 
 - **Backup:** `pnpm backup:json` writes a timestamped JSON snapshot to `data/backups/`.
   CSV/XLSX exports are also available. Destructive actions always confirm first.
-- **Reset:** delete `data/app.db` and re-run `pnpm db:migrate && pnpm db:seed`.
+- **Reset local PGlite:** delete `data/pglite/` and re-run
+  `pnpm db:migrate && pnpm db:seed`.
 - The original workbooks in `reference/` are never modified.
 
 ## Limitations (MVP)

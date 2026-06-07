@@ -5,6 +5,23 @@ module, which records the user's project/research decisions.) Append-only; newes
 
 ---
 
+### DL-008 — Postgres (Supabase) for deployment; PGlite locally
+**Date:** 2026-06-07 · **Status:** Accepted
+To deploy on Vercel (serverless, ephemeral read-only FS), the local-file SQLite store had
+to move to a hosted database. Chose the user's **Supabase** "Personal Projects" Postgres,
+isolated under a dedicated **`tcthh` schema** (never `public`). The DB layer was migrated
+from SQLite (libsql) to Postgres: Drizzle `pg-core` + `pgSchema('tcthh')`, `postgres-js`
+client. Local dev and the test suite use **PGlite** (embedded Postgres — on-disk locally,
+in-memory for tests) so development stays offline and fast on the *same dialect*. Only the
+`src/server/db` + `schema` modules changed; repositories, importer, and UI were untouched —
+exactly what the repository-layer abstraction (DL-001) was for.
+
+### DL-007 — Deploy to Vercel (overrides the build prompt's "do not deploy")
+**Date:** 2026-06-07 · **Status:** Accepted
+The build prompt said "do not deploy … unless explicitly instructed later." The user gave
+that explicit instruction. Deploying on Vercel, fronting the Supabase Postgres (DL-008).
+GitHub repo remains private.
+
 ### DL-006 — SQLite driver: @libsql/client instead of better-sqlite3
 **Date:** 2026-06-07 · **Status:** Accepted
 The architecture originally named `better-sqlite3`. Switched to Drizzle's **libsql**

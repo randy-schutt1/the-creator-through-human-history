@@ -26,7 +26,7 @@ export default async function TimelinePage() {
       </PageHeader>
       <div className="mb-4">
         <NoticeBox tone="teal">
-          Approximate dates are shown honestly as approximations. Do not force Qur'anic
+          Approximate dates are shown honestly as approximations. Do not force Qur&apos;anic
           narratives into uncertain archaeological or civilizational mappings.
         </NoticeBox>
       </div>

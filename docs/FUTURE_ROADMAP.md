@@ -2,11 +2,10 @@
 
 These are **documented, not built**. Do not implement any of them without an explicit
 instruction. They exist so the MVP architecture stays compatible with them (e.g. the
-repository layer + portable IDs keep the Postgres and multi-user paths open).
+repository layer + portable IDs keep the multi-user path open).
 
 ## Platform & data
-- PostgreSQL migration (architecture already abstracts for this).
-- Hosted multi-user deployment.
+- Hosted multi-user deployment and authentication.
 - Multi-user accounts; scholar-reviewer accounts; approval workflows with comments.
 - Automated backups; GitHub Actions CI/CD.
 

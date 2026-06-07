@@ -9,7 +9,6 @@ export default defineConfig({
     globals: true,
     pool: "forks",
     include: ["tests/**/*.test.ts"],
-    // Each test run uses an isolated SQLite file.
-    env: { DATABASE_URL: "./data/test.db" },
+    // Tests run on in-memory PGlite (no DATABASE_URL ⇒ PGlite path).
   },
 });

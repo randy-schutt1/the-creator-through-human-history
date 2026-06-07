@@ -47,6 +47,7 @@ export function Topbar() {
       <Breadcrumbs />
       <button
         onClick={openPalette}
+        aria-label="Open command palette"
         className="ml-auto flex h-9 w-full max-w-xs items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-teal/40"
       >
         <Search className="h-4 w-4" />

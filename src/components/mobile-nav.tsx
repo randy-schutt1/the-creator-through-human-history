@@ -8,7 +8,7 @@ import { NAV } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog, DialogContent, DialogTrigger, DialogClose, DialogTitle,
+  Dialog, DialogContent, DialogTrigger, DialogClose, DialogDescription, DialogTitle,
 } from "@/components/ui/dialog";
 
 export function MobileNav() {
@@ -31,6 +31,9 @@ export function MobileNav() {
       </DialogTrigger>
       <DialogContent side="left" className="bg-sidebar p-0 text-sidebar-foreground">
         <DialogTitle className="sr-only">Navigation</DialogTitle>
+        <DialogDescription className="sr-only">
+          Navigate to a section of The Creator Through Human History.
+        </DialogDescription>
         <div className="flex h-16 items-center gap-3 px-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-accent/20 text-sidebar-accent ring-1 ring-sidebar-accent/30">
             <span className="font-serif text-lg leading-none">ٱ</span>

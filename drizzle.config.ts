@@ -1,14 +1,15 @@
 import type { Config } from "drizzle-kit";
-import path from "node:path";
-
-const url = process.env.DATABASE_URL ?? "./data/app.db";
-const resolved = url.startsWith("file:") || url.includes("://")
-  ? url
-  : "file:" + path.resolve(process.cwd(), url);
 
 export default {
   schema: "./src/server/schema/index.ts",
   out: "./drizzle",
-  dialect: "sqlite",
-  dbCredentials: { url: resolved },
+  dialect: "postgresql",
+  schemaFilter: ["tcthh"],
+  dbCredentials: {
+    url:
+      process.env.DATABASE_URL ??
+      process.env.POSTGRES_URL ??
+      process.env.POSTGRES_PRISMA_URL ??
+      "postgres://localhost:5432/postgres",
+  },
 } satisfies Config;

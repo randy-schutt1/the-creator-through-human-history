@@ -101,7 +101,7 @@ export function BackupPanel() {
         <NoticeBox tone="teal">
           <span className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            Reset locally by deleting <code className="text-xs">data/app.db</code> and running{" "}
+            Reset locally by deleting <code className="text-xs">data/pglite/</code> and running{" "}
             <code className="text-xs">pnpm db:migrate &amp;&amp; pnpm db:seed</code>.
           </span>
         </NoticeBox>

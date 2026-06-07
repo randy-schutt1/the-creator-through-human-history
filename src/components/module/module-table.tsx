@@ -18,11 +18,10 @@ export function ModuleTable({
   rows: Row[];
   facets: FacetFilter[];
 }) {
-  const badgeFields = new Set(
-    config.fields.filter((f) => f.badge).map((f) => f.name)
-  );
-
   const columns = React.useMemo<ColumnDef<Row, unknown>[]>(() => {
+    const badgeFields = new Set(
+      config.fields.filter((f) => f.badge).map((f) => f.name)
+    );
     return config.columns.map((name) => {
       const field = config.fields.find((f) => f.name === name);
       const header =
@@ -43,7 +42,7 @@ export function ModuleTable({
         },
       };
     });
-  }, [config, badgeFields]);
+  }, [config]);
 
   const facetFilters: FacetFilter[] = facets.map((f) => ({
     columnId: f.columnId,

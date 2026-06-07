@@ -6,6 +6,7 @@ import "./load-env.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { exportAllJson } from "@/server/backup/backup";
+import { closeDb } from "@/server/db";
 
 async function main() {
   const backup = await exportAllJson();
@@ -18,7 +19,7 @@ async function main() {
   console.log(`✓ Backup written: ${file} (${rows} rows across ${Object.keys(backup.tables).length} tables)`);
 }
 
-main().catch((e) => {
+main().then(closeDb).catch((e) => {
   console.error("Backup failed:", e);
   process.exit(1);
 });

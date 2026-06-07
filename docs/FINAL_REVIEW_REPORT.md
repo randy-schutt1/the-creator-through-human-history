@@ -38,7 +38,7 @@ understanding into teaching.
 ## 2. What remains / intentionally deferred
 
 Deferred per build prompt §22 (documented in [`FUTURE_ROADMAP.md`](FUTURE_ROADMAP.md), not
-built): multi-user/auth, hosted deploy, PostgreSQL migration, full-text/semantic search,
+built): multi-user/auth, full-text/semantic search,
 any AI-assisted drafting/citation/synthesis, public site, mobile app, PDF/OCR,
 Qur'an/hadith APIs, i18n.
 
@@ -62,7 +62,7 @@ in-progress work on branch `codex/forge-resource-os`. The card launches the app 
 ```bash
 pnpm install
 cp .env.example .env
-pnpm db:migrate      # create the SQLite schema
+pnpm db:migrate      # create the Postgres/PGlite schema
 pnpm db:seed         # import both workbooks
 pnpm dev             # http://localhost:3023
 # or: ./start.sh
@@ -84,15 +84,17 @@ pnpm backup:json     # full JSON snapshot to data/backups/
 pnpm export:csv      # one CSV per module
 ```
 Or from `/admin`: JSON / CSV-zip / XLSX downloads, and restore-from-JSON (replace-all,
-confirmation-gated). Reset locally by deleting `data/app.db` and re-running migrate + seed.
+confirmation-gated). Reset locally by deleting `data/pglite/` and re-running migrate + seed.
 The original workbooks in `reference/` are never modified.
 
 ## 7. Verification performed
 
 - `pnpm typecheck` — clean.
 - `pnpm build` — production build succeeds for all routes.
+- `pnpm lint` and `pnpm typecheck` — clean.
 - `pnpm test` — 14 tests pass (importer sheet detection / header validation / upsert /
   dedup / dry-run / unknown-column logging; data integrity; CRUD round-trip).
+- `pnpm test:e2e` — 7 desktop/mobile checks pass; one desktop-only mobile-nav case skips.
 - Seed verified: 303 Knowledge-Architecture rows + 1456 Version-3 rows; re-import is
   upsert-safe (0 new, all updates, identical counts).
 - All 24 navigation routes return HTTP 200 with expected content.

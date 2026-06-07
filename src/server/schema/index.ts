@@ -1,29 +1,31 @@
 /**
  * Drizzle schema — the 22 module tables (build prompt §10) + import_history.
  *
+ * Dialect: PostgreSQL (Supabase), namespaced under the dedicated `tcthh` schema
+ * so it never collides with `public` or other apps in the project (DL-008).
+ *
  * Conventions:
  *  - `id`         internal app-generated UUID, primary key, stable forever.
  *  - `externalId` the workbook's human ID (e.g. TOP-001); the upsert key on import.
  *  - Single-valued relations store the **internal UUID** (resolved on import).
  *  - Multi-valued relations store a JSON array of internal UUIDs as text.
- *  - Timestamps are ISO-8601 text (UTC) for clean SQLite↔Postgres portability.
- *
- * The dialect is SQLite (libsql). No SQLite-only types are used in business logic.
+ *  - Timestamps are ISO-8601 text (UTC) for clean portability.
  */
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { pgSchema, text, integer } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
-const ts = () => text("created_at").default(sql`(current_timestamp)`);
+/** Dedicated Postgres schema for this application. */
+export const tcthh = pgSchema("tcthh");
 
 /** Columns every module row carries. */
 const base = {
   id: text("id").primaryKey(),
   externalId: text("external_id"),
-  createdAt: text("created_at").notNull().default(sql`(current_timestamp)`),
-  updatedAt: text("updated_at").notNull().default(sql`(current_timestamp)`),
+  createdAt: text("created_at").notNull().default(sql`now()`),
+  updatedAt: text("updated_at").notNull().default(sql`now()`),
 };
 
-export const taxonomy = sqliteTable("taxonomy", {
+export const taxonomy = tcthh.table("taxonomy", {
   ...base,
   level1Domain: text("level1_domain"),
   level2Category: text("level2_category"),
@@ -34,7 +36,7 @@ export const taxonomy = sqliteTable("taxonomy", {
   notes: text("notes"),
 });
 
-export const topics = sqliteTable("topics", {
+export const topics = tcthh.table("topics", {
   ...base,
   pillar: text("pillar"),
   topic: text("topic"),
@@ -53,7 +55,7 @@ export const topics = sqliteTable("topics", {
   relatedTaxonomyId: text("related_taxonomy_id"),
 });
 
-export const sources = sqliteTable("sources", {
+export const sources = tcthh.table("sources", {
   ...base,
   sourceType: text("source_type"),
   title: text("title"),
@@ -66,7 +68,7 @@ export const sources = sqliteTable("sources", {
   notes: text("notes"),
 });
 
-export const sourceNotes = sqliteTable("source_notes", {
+export const sourceNotes = tcthh.table("source_notes", {
   ...base,
   sourceId: text("source_id"),
   topicId: text("topic_id"),
@@ -82,7 +84,7 @@ export const sourceNotes = sqliteTable("source_notes", {
   tags: text("tags"),
 });
 
-export const quranIndex = sqliteTable("quran_index", {
+export const quranIndex = tcthh.table("quran_index", {
   ...base,
   surah: text("surah"),
   ayahRange: text("ayah_range"),
@@ -95,7 +97,7 @@ export const quranIndex = sqliteTable("quran_index", {
   notes: text("notes"),
 });
 
-export const hadithIndex = sqliteTable("hadith_index", {
+export const hadithIndex = tcthh.table("hadith_index", {
   ...base,
   collection: text("collection"),
   reference: text("reference"),
@@ -109,7 +111,7 @@ export const hadithIndex = sqliteTable("hadith_index", {
   notes: text("notes"),
 });
 
-export const timeline = sqliteTable("timeline", {
+export const timeline = tcthh.table("timeline", {
   ...base,
   order: integer("order_index"),
   periodOrApproximation: text("period_or_approximation"),
@@ -124,32 +126,32 @@ export const timeline = sqliteTable("timeline", {
   notes: text("notes"),
 });
 
-export const entities = sqliteTable("entities", {
+export const entities = tcthh.table("entities", {
   ...base,
   entityType: text("entity_type"),
   name: text("name"),
   traditionOrContext: text("tradition_or_context"),
-  relatedTopicIds: text("related_topic_ids"), // JSON array of internal uuids
+  relatedTopicIds: text("related_topic_ids"),
   primarySources: text("primary_sources"),
   researchNotes: text("research_notes"),
   sensitivity: text("sensitivity"),
   status: text("status"),
 });
 
-export const religionsCultures = sqliteTable("religions_cultures", {
+export const religionsCultures = tcthh.table("religions_cultures", {
   ...base,
   traditionOrCulture: text("tradition_or_culture"),
   researchQuestion: text("research_question"),
   viewOfSupremeReality: text("view_of_supreme_reality"),
   primarySourcesToConsult: text("primary_sources_to_consult"),
-  islamicLensTopicIds: text("islamic_lens_topic_ids"), // JSON array
+  islamicLensTopicIds: text("islamic_lens_topic_ids"),
   historicalPeriod: text("historical_period"),
   researchStatus: text("research_status"),
   sensitivity: text("sensitivity"),
   notes: text("notes"),
 });
 
-export const contentIdeas = sqliteTable("content_ideas", {
+export const contentIdeas = tcthh.table("content_ideas", {
   ...base,
   pillar: text("pillar"),
   topicId: text("topic_id"),
@@ -167,7 +169,7 @@ export const contentIdeas = sqliteTable("content_ideas", {
   notes: text("notes"),
 });
 
-export const shorts = sqliteTable("shorts", {
+export const shorts = tcthh.table("shorts", {
   ...base,
   ideaId: text("idea_id"),
   topicId: text("topic_id"),
@@ -187,7 +189,7 @@ export const shorts = sqliteTable("shorts", {
   notes: text("notes"),
 });
 
-export const longform = sqliteTable("longform", {
+export const longform = tcthh.table("longform", {
   ...base,
   topicId: text("topic_id"),
   workingTitle: text("working_title"),
@@ -199,11 +201,11 @@ export const longform = sqliteTable("longform", {
   targetLength: text("target_length"),
   publishDate: text("publish_date"),
   publishedUrl: text("published_url"),
-  relatedShortIds: text("related_short_ids"), // JSON array
+  relatedShortIds: text("related_short_ids"),
   notes: text("notes"),
 });
 
-export const publications = sqliteTable("publications", {
+export const publications = tcthh.table("publications", {
   ...base,
   type: text("type"),
   title: text("title"),
@@ -215,7 +217,7 @@ export const publications = sqliteTable("publications", {
   notes: text("notes"),
 });
 
-export const researchQueue = sqliteTable("research_queue", {
+export const researchQueue = tcthh.table("research_queue", {
   ...base,
   topicId: text("topic_id"),
   question: text("question"),
@@ -230,12 +232,12 @@ export const researchQueue = sqliteTable("research_queue", {
   notes: text("notes"),
 });
 
-export const claims = sqliteTable("claims", {
+export const claims = tcthh.table("claims", {
   ...base,
   topicId: text("topic_id"),
   claim: text("claim"),
   claimType: text("claim_type"),
-  sourceIds: text("source_ids"), // JSON array of internal uuids
+  sourceIds: text("source_ids"),
   citationLocators: text("citation_locators"),
   confidence: text("confidence"),
   sensitivity: text("sensitivity"),
@@ -245,7 +247,7 @@ export const claims = sqliteTable("claims", {
   notes: text("notes"),
 });
 
-export const decisions = sqliteTable("decisions", {
+export const decisions = tcthh.table("decisions", {
   ...base,
   date: text("date"),
   decision: text("decision"),
@@ -258,7 +260,7 @@ export const decisions = sqliteTable("decisions", {
   notes: text("notes"),
 });
 
-export const weeklyReviews = sqliteTable("weekly_reviews", {
+export const weeklyReviews = tcthh.table("weekly_reviews", {
   ...base,
   weekStart: text("week_start"),
   primaryLearningTopic: text("primary_learning_topic"),
@@ -272,7 +274,7 @@ export const weeklyReviews = sqliteTable("weekly_reviews", {
   notes: text("notes"),
 });
 
-export const roadmap = sqliteTable("roadmap", {
+export const roadmap = tcthh.table("roadmap", {
   ...base,
   week: integer("week"),
   phase: text("phase"),
@@ -284,14 +286,13 @@ export const roadmap = sqliteTable("roadmap", {
   historicalSeed: text("historical_seed"),
   scholarReview: text("scholar_review"),
   status: text("status"),
-  // V3 enrichment (DL-004)
-  videoTitles: text("video_titles"), // JSON array of 7 short titles
+  videoTitles: text("video_titles"),
   comparativeLens: text("comparative_lens"),
   futureBookChapter: text("future_book_chapter"),
   courseModule: text("course_module"),
 });
 
-export const glossary = sqliteTable("glossary", {
+export const glossary = tcthh.table("glossary", {
   ...base,
   term: text("term"),
   arabicOrTransliteration: text("arabic_or_transliteration"),
@@ -302,7 +303,7 @@ export const glossary = sqliteTable("glossary", {
   notes: text("notes"),
 });
 
-export const contentTemplates = sqliteTable("content_templates", {
+export const contentTemplates = tcthh.table("content_templates", {
   ...base,
   format: text("format"),
   templateName: text("template_name"),
@@ -314,21 +315,21 @@ export const contentTemplates = sqliteTable("content_templates", {
   notes: text("notes"),
 });
 
-export const lookups = sqliteTable("lookups", {
+export const lookups = tcthh.table("lookups", {
   id: text("id").primaryKey(),
   category: text("category").notNull(),
   value: text("value").notNull(),
   description: text("description"),
   sortOrder: integer("sort_order"),
   active: integer("active").default(1),
-  createdAt: text("created_at").notNull().default(sql`(current_timestamp)`),
-  updatedAt: text("updated_at").notNull().default(sql`(current_timestamp)`),
+  createdAt: text("created_at").notNull().default(sql`now()`),
+  updatedAt: text("updated_at").notNull().default(sql`now()`),
 });
 
-export const importHistory = sqliteTable("import_history", {
+export const importHistory = tcthh.table("import_history", {
   id: text("id").primaryKey(),
   fileName: text("file_name").notNull(),
-  importedAt: text("imported_at").notNull().default(sql`(current_timestamp)`),
+  importedAt: text("imported_at").notNull().default(sql`now()`),
   dryRun: integer("dry_run").notNull().default(0),
   importedCount: integer("imported_count").notNull().default(0),
   updatedCount: integer("updated_count").notNull().default(0),
@@ -336,9 +337,6 @@ export const importHistory = sqliteTable("import_history", {
   errorCount: integer("error_count").notNull().default(0),
   reportJson: text("report_json"),
 });
-
-void ts;
-void real;
 
 /** Registry of module tables keyed by a stable module id (used by importer + repos). */
 export const TABLES = {

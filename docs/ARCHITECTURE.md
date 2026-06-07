@@ -56,8 +56,8 @@ Resolved per build prompt §5, with project-specific choices logged in DECISION_
 | Framework | **Next.js (App Router) + TypeScript** | Spec default; SSR/RSC; one process to run locally. |
 | Styling | **Tailwind CSS** | Spec default. |
 | Components | **shadcn/ui** (Radix + Tailwind) | Accessible primitives; calm/custom-themeable. |
-| Database (MVP) | **SQLite** via `better-sqlite3` | Local-first, single-file, zero-server. |
-| ORM | **Drizzle ORM** | Cleanest SQLite→Postgres parity for the required migration path; lightweight, type-safe, SQL-first migrations. (DL-002) |
+| Database | **Postgres** via Supabase; **PGlite** locally/tests | One dialect across hosted, local, and test environments. (DL-008) |
+| ORM | **Drizzle ORM** | Type-safe, SQL-first migrations with a dedicated `tcthh` schema. |
 | Validation | **Zod** | Shared schema validation for forms + importer. |
 | Tables | **TanStack Table** | Headless, supports the operational table views. |
 | Charts | **Recharts** | A few calm dashboard charts only. |
@@ -67,17 +67,15 @@ Resolved per build prompt §5, with project-specific choices logged in DECISION_
 | Testing | **Vitest** (unit/integration) + **Playwright** (e2e) | Spec default. |
 | Package manager | **pnpm** | Spec preferred; present locally. |
 
-### 4.1 Database abstraction (migration readiness)
-
-The migration path SQLite → PostgreSQL is a hard requirement. To honor it:
+### 4.1 Database abstraction
 
 - All DB access goes through a **repository layer** (`src/server/repositories/*`). The app
   never imports the Drizzle client directly from UI/route code.
-- Drizzle dialect is isolated behind `src/server/db/index.ts`. Swapping `better-sqlite3` for
-  `node-postgres` changes that file + the schema dialect import, not call sites.
-- No SQLite-only SQL in business logic. Date/time stored as ISO-8601 text (UTC). UUIDs are
-  app-generated (`crypto.randomUUID()`), not DB-native, so they port unchanged.
-- A `DATABASE_URL`-style env switch is reserved in `.env.example` for the future Postgres path.
+- Drizzle's Postgres dialect is isolated behind `src/server/db/index.ts`. A Postgres
+  `DATABASE_URL` selects postgres-js; local development otherwise uses persistent PGlite.
+- Tests use a fresh in-memory PGlite database while exercising the same Postgres schema.
+- Tables live under the dedicated `tcthh` schema. Dates remain ISO-8601 text and UUIDs are
+  app-generated (`crypto.randomUUID()`).
 
 ## 5. Identity model
 
@@ -122,7 +120,8 @@ the-creator-through-human-history/   (this folder — built in place)
 ├── reference/        # untouched original source files (workbooks, manual, build prompt, mockup)
 ├── data/
 │   ├── imports/      # working copies of the source workbooks the importer reads
-│   └── app.db        # local SQLite (gitignored)
+│   ├── pglite/       # local embedded Postgres data (gitignored)
+│   └── backups/      # generated exports (gitignored)
 ├── docs/             # ARCHITECTURE, IMPLEMENTATION_PLAN, FUTURE_ROADMAP, FINAL_REVIEW_REPORT, headers
 ├── scripts/          # import / seed / backup / export CLIs
 ├── src/

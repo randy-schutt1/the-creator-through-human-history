@@ -1,8 +1,7 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { migrate } from "drizzle-orm/pglite/migrator";
 import { getDb, resetDb } from "@/server/db";
 
 export const KA_PATH = path.resolve(
@@ -10,21 +9,16 @@ export const KA_PATH = path.resolve(
   "data/imports/The_Creator_Through_Human_History_Knowledge_Architecture.xlsx"
 );
 
-let counter = 0;
-
 /**
- * Fresh migrated test DB on a unique temp file. Rebinds the client so no stale
- * file handle from the eagerly-initialised module-level db lingers.
+ * Fresh migrated test DB on a brand-new in-memory PGlite instance (same Postgres
+ * dialect as production, but offline). resetDb() ensures a clean instance.
  */
 export async function freshDb() {
   resetDb();
-  const file = path.join(
-    os.tmpdir(),
-    `tcthh-test-${process.pid}-${counter++}-${Math.floor(performance.now())}.db`
-  );
-  process.env.DATABASE_URL = "file:" + file;
+  delete process.env.DATABASE_URL; // force the PGlite (in-memory) path
   const db = getDb();
-  await migrate(db, { migrationsFolder: "./drizzle" });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await migrate(db as any, { migrationsFolder: "./drizzle" });
   return db;
 }
 

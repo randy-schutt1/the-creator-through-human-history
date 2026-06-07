@@ -8,7 +8,7 @@ import "./load-env.ts";
 import path from "node:path";
 import fs from "node:fs";
 import { eq, and } from "drizzle-orm";
-import { getDb, newId, nowIso } from "@/server/db";
+import { closeDb, getDb, newId, nowIso } from "@/server/db";
 import { lookups } from "@/server/schema";
 import { importWorkbook } from "@/server/import/importer";
 import { importV3Workbook } from "@/server/import/v3";
@@ -63,7 +63,7 @@ async function main() {
   console.log("✓ Seed complete.");
 }
 
-main().catch((e) => {
+main().then(closeDb).catch((e) => {
   console.error("Seed failed:", e);
   process.exit(1);
 });

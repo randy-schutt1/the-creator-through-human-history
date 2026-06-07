@@ -1,9 +1,7 @@
 import Link from "next/link";
-import {
-  ArrowRight, Plus, ShieldAlert, ListTodo, Library, Clock, Sparkles,
-} from "lucide-react";
+import { ArrowRight, Plus, ShieldAlert, Clock, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, ValueBadge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CountStat, NoticeBox, Separator } from "@/components/ui/misc";
 import { DonutChart, BarStatus, LegendList, type Datum } from "@/components/charts";

@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { importWorkbook } from "@/server/import/importer";
 import { importV3Workbook } from "@/server/import/v3";
 import { printReport } from "@/server/import/print-report";
+import { closeDb } from "@/server/db";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -41,7 +42,7 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+main().then(closeDb).catch((e) => {
   console.error("Import failed:", e);
   process.exit(1);
 });

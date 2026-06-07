@@ -42,7 +42,7 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-muted-foreground">
-              Local SQLite database. {topics} topics · {sources} sources · {claims} claims.
+              Local PGlite database. {topics} topics · {sources} sources · {claims} claims.
             </p>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">Import &amp; backup →</Link>
@@ -67,7 +67,7 @@ export default async function SettingsPage() {
             <li>History is seeded lightly during the foundational phase.</li>
             <li>Separate revelation, authentic Sunnah, scholarship, history, inference, and speculation.</li>
             <li>Sensitive claims carry confidence, sensitivity, citations, and scholar-review status.</li>
-            <li>Never fabricate Qur'an text, hadith gradings, citations, dates, or scholar positions.</li>
+            <li>Never fabricate Qur&apos;an text, hadith gradings, citations, dates, or scholar positions.</li>
           </ul>
         </CardContent>
       </Card>
