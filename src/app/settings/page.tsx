@@ -42,7 +42,7 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p className="text-muted-foreground">
-              Local PGlite database. {topics} topics · {sources} sources · {claims} claims.
+              Supabase (tcthh schema). {topics} topics · {sources} sources · {claims} claims.
             </p>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">Import &amp; backup →</Link>

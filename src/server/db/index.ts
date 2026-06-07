@@ -1,125 +1,69 @@
 /**
- * Database client — the ONE place the Postgres driver is bound.
+ * Database access — the ONE place the storage backend is bound.
  *
- * - Production / dev: postgres-js against Supabase (DATABASE_URL=postgres://…).
- * - Tests: PGlite (in-memory Postgres) so the suite stays offline and fast while
- *   exercising the exact same dialect (DL-008).
+ * - Production / dev: supabase-js against the Supabase `tcthh` schema, using the
+ *   service-role key. This is server-only code (Server Components, Server Actions,
+ *   route handlers, CLI scripts); the service-role key must never reach the browser.
+ * - Tests: an in-memory backend (no DB, no network) with identical semantics.
  *
  * All app code goes through the repository layer, never this module directly,
- * so the driver choice stays isolated here.
+ * so the backend choice stays isolated here.
  */
-import { createRequire } from "node:module";
-import path from "node:path";
-import postgres from "postgres";
-import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
-import * as schema from "@/server/schema";
-
-// PGlite is lazy-required so it never enters the hosted Postgres bundle.
-const require = createRequire(import.meta.url);
-
-type AnyDb = ReturnType<typeof drizzlePg<typeof schema>> & { _driver?: string };
+import { createClient } from "@supabase/supabase-js";
+import { Backend, SupabaseBackend, InMemoryBackend, type AnyClient } from "@/server/db/backend";
 
 const g = globalThis as unknown as {
-  __tcthhDb?: AnyDb;
-  __tcthhClient?: unknown;
-  __tcthhDriver?: "postgres" | "pglite";
+  __tcthhBackend?: Backend;
+  __tcthhClient?: AnyClient;
 };
 
-function isPostgresUrl(url: string | undefined): boolean {
-  return !!url && /^postgres(ql)?:\/\//.test(url);
+function isTest(): boolean {
+  return process.env.NODE_ENV === "test" || process.env.TCTHH_BACKEND === "memory";
 }
 
-/**
- * Resolve the Postgres connection string. Prefers an explicit DATABASE_URL, then
- * falls back to the variables the native Supabase↔Vercel integration injects
- * (POSTGRES_URL = pooled/transaction; POSTGRES_PRISMA_URL also pooled). When none
- * is present we fall through to PGlite for local/test (DL-008).
- */
-function resolvePostgresUrl(): string | undefined {
-  return (
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.POSTGRES_PRISMA_URL ||
-    undefined
-  );
+function supabaseUrl(): string | undefined {
+  return process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 }
 
-function build(): { db: AnyDb; client: unknown; driver: "postgres" | "pglite" } {
-  const url = resolvePostgresUrl();
-  if (isPostgresUrl(url)) {
-    // `prepare: false` is required for Supabase's transaction pooler (port 6543).
-    // Supabase requires TLS; `require` uses SSL without strict CA verification,
-    // which is correct for the pooler endpoint. (postgres-js only ever connects
-    // to Supabase here — local dev/tests use PGlite.)
-    const sslEnv = process.env.PGSSL; // allow override (e.g. "disable")
-    const client = postgres(url as string, {
-      prepare: false,
-      ssl: sslEnv === "disable" ? false : "require",
-      max: Number(process.env.PG_POOL_MAX ?? 5),
-      idle_timeout: 20,
-      connection: { application_name: "tcthh" },
+/** The supabase-js client (server-only). Throws if credentials are missing. */
+export function getClient(): AnyClient {
+  if (!g.__tcthhClient) {
+    const url = supabaseUrl();
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) {
+      throw new Error(
+        "Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY " +
+          "in your environment (.env.local locally, project env vars on Vercel)."
+      );
+    }
+    g.__tcthhClient = createClient(url, key, {
+      db: { schema: "tcthh" },
+      auth: { persistSession: false, autoRefreshToken: false },
     });
-    return { db: drizzlePg(client, { schema }) as AnyDb, client, driver: "postgres" };
   }
-  // PGlite is in-memory for tests and persistent on disk for local development.
-  const { PGlite } = require("@electric-sql/pglite");
-  const { drizzle: drizzlePglite } = require("drizzle-orm/pglite");
-  const dataDir =
-    process.env.NODE_ENV === "test"
-      ? "memory://"
-      : path.resolve(process.cwd(), process.env.PGLITE_DATA_DIR ?? "./data/pglite");
-  const client = new PGlite(dataDir);
-  return { db: drizzlePglite(client, { schema }) as unknown as AnyDb, client, driver: "pglite" };
+  return g.__tcthhClient!;
 }
 
-export function getDb(): AnyDb {
-  if (!g.__tcthhDb) {
-    const { db, client, driver } = build();
-    g.__tcthhDb = db;
-    g.__tcthhClient = client;
-    g.__tcthhDriver = driver;
+/** The active storage backend (supabase in prod/dev, in-memory in tests). */
+export function getBackend(): Backend {
+  if (!g.__tcthhBackend) {
+    g.__tcthhBackend = isTest() ? new InMemoryBackend() : new SupabaseBackend(getClient());
   }
-  return g.__tcthhDb;
+  return g.__tcthhBackend;
 }
 
-export function getDriver(): "postgres" | "pglite" {
-  getDb();
-  return g.__tcthhDriver!;
-}
-
-/** Underlying client (postgres-js Sql or PGlite) — used by migrators. */
-export function getRawClient(): unknown {
-  getDb();
-  return g.__tcthhClient;
-}
-
-/** Close the active driver so one-shot CLI commands can exit cleanly. */
-export async function closeDb(): Promise<void> {
-  const client = g.__tcthhClient as
-    | { end?: () => Promise<void> | void; close?: () => Promise<void> | void }
-    | undefined;
-  if (client?.end) await client.end();
-  else if (client?.close) await client.close();
-  g.__tcthhDb = undefined;
-  g.__tcthhClient = undefined;
-  g.__tcthhDriver = undefined;
-}
-
-/** Clear the cached client/db (used by tests to rebind to a fresh database). */
+/** Clear cached backend/client (used by tests to start from a clean store). */
 export function resetDb(): void {
-  try {
-    const c = g.__tcthhClient as { end?: () => void; close?: () => void } | undefined;
-    c?.end?.();
-    c?.close?.();
-  } catch {
-    /* ignore */
-  }
-  g.__tcthhDb = undefined;
+  if (g.__tcthhBackend instanceof InMemoryBackend) g.__tcthhBackend.clear();
+  g.__tcthhBackend = undefined;
   g.__tcthhClient = undefined;
-  g.__tcthhDriver = undefined;
 }
 
-export { schema };
+/** No-op kept for API compatibility with CLI scripts that close the DB. */
+export async function closeDb(): Promise<void> {
+  g.__tcthhBackend = undefined;
+  g.__tcthhClient = undefined;
+}
 
 export function newId(): string {
   return crypto.randomUUID();

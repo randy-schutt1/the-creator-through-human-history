@@ -1,15 +1,13 @@
 import * as XLSX from "xlsx";
-import { getDb } from "@/server/db";
 import { TABLES, type ModuleKey } from "@/server/schema";
+import { tableRows } from "@/server/repositories";
 
 export const dynamic = "force-dynamic";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export async function GET() {
-  const db = getDb();
   const wb = XLSX.utils.book_new();
   for (const m of Object.keys(TABLES) as ModuleKey[]) {
-    const rows = (await db.select().from(TABLES[m] as any)) as any[];
+    const rows = await tableRows(m);
     const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
     // Sheet names max 31 chars.
     XLSX.utils.book_append_sheet(wb, ws, m.slice(0, 31));

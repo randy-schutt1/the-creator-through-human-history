@@ -9,11 +9,9 @@
  */
 import * as XLSX from "xlsx";
 import fs from "node:fs";
-import { eq } from "drizzle-orm";
-import { getDb, newId, nowIso } from "@/server/db";
-import {
-  roadmap, contentIdeas, shorts, topics, importHistory,
-} from "@/server/schema";
+import { newId, nowIso } from "@/server/db";
+import type { ModuleKey } from "@/server/schema";
+import { listAll, insertRecord, updateRecord } from "@/server/repositories";
 import type { ImportReport } from "@/server/import/importer";
 
 const SHEET = "Version 3 Master Plan";
@@ -29,7 +27,6 @@ export async function importV3Workbook(
   opts: { dryRun?: boolean } = {}
 ): Promise<ImportReport> {
   const dryRun = !!opts.dryRun;
-  const db = getDb();
   const wb = XLSX.read(fs.readFileSync(filePath), { type: "buffer" });
   const fileName = filePath.split("/").pop() ?? filePath;
   const ws = wb.Sheets[SHEET];
@@ -65,34 +62,36 @@ export async function importV3Workbook(
     cLong = idx("Long Form Video"), cBook = idx("Future Book Chapter"), cCourse = idx("Course Module");
 
   // topic name → id (best-effort link).
-  const topicRows = await db.select().from(topics);
+  const topicRows = await listAll("topics");
   const topicByName = new Map<string, string>();
-  for (const t of topicRows) if (t.topic) topicByName.set(t.topic.trim().toLowerCase(), t.id);
+  for (const t of topicRows) if (t.topic) topicByName.set(String(t.topic).trim().toLowerCase(), t.id);
 
   // existing external ids for upsert detection.
   const exRoadmap = new Map<string, string>();
-  for (const r of await db.select().from(roadmap)) if (r.externalId) exRoadmap.set(r.externalId, r.id);
+  for (const r of await listAll("roadmap")) if (r.externalId) exRoadmap.set(r.externalId, r.id);
   const exIdeas = new Map<string, string>();
-  for (const r of await db.select().from(contentIdeas)) if (r.externalId) exIdeas.set(r.externalId, r.id);
+  for (const r of await listAll("contentIdeas")) if (r.externalId) exIdeas.set(r.externalId, r.id);
   const exShorts = new Map<string, string>();
-  for (const r of await db.select().from(shorts)) if (r.externalId) exShorts.set(r.externalId, r.id);
+  for (const r of await listAll("shorts")) if (r.externalId) exShorts.set(r.externalId, r.id);
 
-  /* eslint-disable @typescript-eslint/no-explicit-any */
   const upsert = async (
-    table: any, ex: Map<string, string>, externalId: string, record: Record<string, unknown>
+    moduleKey: ModuleKey,
+    ex: Map<string, string>,
+    externalId: string,
+    record: Record<string, unknown>
   ) => {
     const existingId = ex.get(externalId);
     const id = existingId ?? newId();
     const full = { id, externalId, updatedAt: nowIso(), ...record };
     if (!existingId) (full as Record<string, unknown>).createdAt = nowIso();
     if (!dryRun) {
-      if (existingId) await db.update(table).set(full as any).where(eq(table.id, id));
-      else await db.insert(table).values(full as any);
+      if (existingId) await updateRecord(moduleKey, id, full);
+      else await insertRecord(moduleKey, full);
     }
     ex.set(externalId, id);
-    if (existingId) sr.updated++; else sr.imported++;
+    if (existingId) sr.updated++;
+    else sr.imported++;
   };
-  /* eslint-enable @typescript-eslint/no-explicit-any */
 
   for (let i = 1; i < grid.length; i++) {
     const row = grid[i];
@@ -111,7 +110,7 @@ export async function importV3Workbook(
 
     try {
       // Enrich / create the roadmap week.
-      await upsert(roadmap, exRoadmap, `WK-${w3}`, {
+      await upsert("roadmap", exRoadmap, `WK-${w3}`, {
         week,
         primaryPillar: pillar,
         weeklyTopic,
@@ -129,7 +128,7 @@ export async function importV3Workbook(
       for (let k = 0; k < titles.length; k++) {
         const title = titles[k];
         const ideaExt = `V3I-W${w3}-S${k + 1}`;
-        await upsert(contentIdeas, exIdeas, ideaExt, {
+        await upsert("contentIdeas", exIdeas, ideaExt, {
           pillar,
           topicId,
           workingTitle: title,
@@ -146,7 +145,7 @@ export async function importV3Workbook(
           notes: `Seeded from Version 3 Master Plan (Week ${week}). Qur'an: ${s(row[cQuran]) ?? "—"}; Hadith: ${s(row[cHadith]) ?? "—"}.`,
         });
         const shortExt = `V3-W${w3}-S${k + 1}`;
-        await upsert(shorts, exShorts, shortExt, {
+        await upsert("shorts", exShorts, shortExt, {
           ideaId: exIdeas.get(ideaExt) ?? null,
           topicId,
           title,
@@ -168,7 +167,7 @@ export async function importV3Workbook(
     imported: sr.imported, updated: sr.updated, skipped: sr.skipped, failed: sr.failed,
   };
 
-  await db.insert(importHistory).values({
+  await insertRecord("importHistory", {
     id: newId(),
     fileName,
     importedAt: report.importedAt,

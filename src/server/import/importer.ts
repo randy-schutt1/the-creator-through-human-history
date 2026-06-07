@@ -9,9 +9,9 @@
  */
 import * as XLSX from "xlsx";
 import fs from "node:fs";
-import { eq, and } from "drizzle-orm";
-import { getDb, newId, nowIso } from "@/server/db";
-import { TABLES, type ModuleKey, importHistory } from "@/server/schema";
+import { newId, nowIso } from "@/server/db";
+import { TABLES, type ModuleKey } from "@/server/schema";
+import { listAll, insertRecord, updateRecord } from "@/server/repositories";
 import { SHEET_MAPS, REFERENCE_ONLY_SHEETS, type SheetMap } from "@/server/import/mapping";
 
 export type SheetReport = {
@@ -89,7 +89,6 @@ export async function importWorkbook(
   opts: { dryRun?: boolean } = {}
 ): Promise<ImportReport> {
   const dryRun = !!opts.dryRun;
-  const db = getDb();
   const wb = XLSX.read(fs.readFileSync(filePath), { type: "buffer", cellDates: false });
   const fileName = filePath.split("/").pop() ?? filePath;
 
@@ -119,8 +118,7 @@ export async function importWorkbook(
   const existing: Record<string, Map<string, string>> = {};
   for (const key of Object.keys(TABLES)) existing[key] = new Map();
   for (const map of SHEET_MAPS) {
-    const table = TABLES[map.module] as unknown as Record<string, unknown>;
-    const rows = (await db.select().from(table as never)) as RowObj[];
+    const rows = (await listAll(map.module)) as RowObj[];
     for (const r of rows) {
       if (map.module === "lookups") {
         existing[map.module].set(`${r.category}::${r.value}`, r.id as string);
@@ -261,15 +259,12 @@ export async function importWorkbook(
   // ── WRITE (skipped entirely in dry-run) ─────────────────────────────────────
   if (!dryRun) {
     for (const p of pending) {
-      /* eslint-disable @typescript-eslint/no-explicit-any */
-      const table = TABLES[p.map.module] as any;
       const isInsert = "createdAt" in p.record; // createdAt is only set for new rows
       if (isInsert) {
-        await db.insert(table).values(p.record as any);
+        await insertRecord(p.map.module, p.record);
       } else {
-        await db.update(table).set(p.record as any).where(eq(table.id, p.record.id));
+        await updateRecord(p.map.module, p.record.id as string, p.record);
       }
-      /* eslint-enable @typescript-eslint/no-explicit-any */
     }
   }
 
@@ -282,7 +277,7 @@ export async function importWorkbook(
   }
 
   // Persist import history (dry-runs are recorded too, for the audit trail).
-  await db.insert(importHistory).values({
+  await insertRecord("importHistory", {
     id: newId(),
     fileName,
     importedAt: report.importedAt,
@@ -294,6 +289,5 @@ export async function importWorkbook(
     reportJson: JSON.stringify(report),
   });
 
-  void and;
   return report;
 }
