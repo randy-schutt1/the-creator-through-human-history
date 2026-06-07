@@ -5,6 +5,14 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 7 — Polish, Wiring & Docs — 2026-06-07
+- Mobile navigation drawer (the sidebar was desktop-only) for tablet/phone usability.
+- Production build verified across all routes; full nav sweep (24 routes) green.
+- Fixed `start.sh` arg bug; verified it launches the app at :3023.
+- Forge Portal wired in the working tree (launcher `tcthh` entry + Ilm-forge card)
+  — left uncommitted as the portal repo has unrelated in-progress work.
+- Final docs: `docs/FINAL_REVIEW_REPORT.md`; README status → MVP complete.
+
 ### Phase 6 — Reviews, Roadmap & Backup — 2026-06-07
 - 104-Week Roadmap: progress header, 104-cell grid + table views, mark-complete
   with optimistic updates, V3-enriched fields.

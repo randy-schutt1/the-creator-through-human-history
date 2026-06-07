@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Search, ChevronRight } from "lucide-react";
 import { titleForPath } from "@/lib/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { MobileNav } from "@/components/mobile-nav";
 
 function Breadcrumbs() {
   const pathname = usePathname();
@@ -41,7 +42,8 @@ export function Topbar() {
     (window as Window & { __openPalette?: () => void }).__openPalette?.();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/85 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur md:gap-4 md:px-6">
+      <MobileNav />
       <Breadcrumbs />
       <button
         onClick={openPalette}

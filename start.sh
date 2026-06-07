@@ -33,4 +33,5 @@ if [[ ! -f .env ]]; then
 fi
 
 echo "[start.sh] Starting dev server on http://localhost:$PORT"
-exec "$PM" run dev -- -p "$PORT"
+# The dev script already binds the port (next dev -p 3023); no extra args needed.
+exec "$PM" run dev

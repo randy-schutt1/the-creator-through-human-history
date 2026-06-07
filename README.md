@@ -15,12 +15,12 @@ text, hadith gradings, citations, dates, or scholar positions.
 
 ## Status
 
-🟡 **Phase 0 complete — Audit & Plan.** No application code yet. The repository is
-scaffolded, the seed workbooks are verified and preserved, and the architecture +
-implementation plan are written. Next: Phase 1 (scaffold + design system + mock dashboard),
-which stops for visual review.
+🟢 **MVP complete — Phases 0–7.** All four layers are built and wired to a local SQLite
+database seeded from the workbooks. Production build passes, 14 tests pass, all 24 routes
+render, and `./start.sh` launches the app. Not deployed (by design).
 
-See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the full phase plan and
+See [`docs/FINAL_REVIEW_REPORT.md`](docs/FINAL_REVIEW_REPORT.md) for the full review,
+[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the phase plan, and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the architecture.
 
 ## The four layers
@@ -50,15 +50,17 @@ src/         Next.js app, components, server (db/schema/repositories/services), 
 tests/       Vitest + Playwright
 ```
 
-## Setup (will apply once Phase 1 lands)
+## Setup
 
 ```bash
 pnpm install
 cp .env.example .env
-pnpm dev            # http://localhost:3023
+pnpm db:migrate     # create the SQLite schema
+pnpm db:seed        # import both workbooks
+pnpm dev            # http://localhost:3023  (or ./start.sh)
 ```
 
-### Planned commands (added in their phases)
+### Commands
 
 ```bash
 pnpm dev                       # run the app locally
