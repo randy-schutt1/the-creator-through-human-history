@@ -5,6 +5,14 @@ module, which records the user's project/research decisions.) Append-only; newes
 
 ---
 
+### DL-006 — SQLite driver: @libsql/client instead of better-sqlite3
+**Date:** 2026-06-07 · **Status:** Accepted
+The architecture originally named `better-sqlite3`. Switched to Drizzle's **libsql**
+dialect (`@libsql/client`, local `file:` URL) to avoid node-gyp native-build fragility on
+Node 25 — it ships broad prebuilds and installed cleanly. Same on-disk SQLite semantics,
+same repository abstraction, and libsql's `file:`→remote story keeps the future hosted/
+Postgres path equally open. No app-code impact (DB access stays behind the repository layer).
+
 ### DL-005 — Build in place; full workspace wiring incl. GitHub remote
 **Date:** 2026-06-07 · **Status:** Accepted
 The app is built in the existing `apps/The-Creator-Through-Human-History/` folder (source

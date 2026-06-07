@@ -5,6 +5,21 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 1 — Scaffold & Design System — 2026-06-07
+- Next.js 15 (App Router) + TypeScript + Tailwind + Radix primitives scaffolded.
+- Design system: navy/ivory/teal/gold palette with light + dark tokens; Inter +
+  Noto Naskh Arabic fonts (Arabic renders RTL and stays selectable).
+- App shell: collapsible grouped sidebar, top bar with breadcrumbs + global search
+  trigger, ⌘K command palette, theme toggle.
+- UI primitives: Button, Badge (+ tone-mapped ValueBadge), Card, Input, Textarea,
+  Label, Select, Tabs, Tooltip, Dialog, Table, DataTable (TanStack), EmptyState,
+  Skeleton, PageHeader, Field, NoticeBox, CountStat.
+- Central lookup vocabulary + badge-tone mapping (`src/lib/lookups.ts`).
+- Polished mock dashboard on static fixture data (current focus, roadmap progress,
+  stat tiles, three calm charts, claims risk, recent activity, content pipeline).
+- Verified locally: builds, runs on :3023, renders at HTTP 200, screenshot matches
+  the design mockup. Driver switched to libsql (DL-002 note); SQLite driver TBD in P2.
+
 ### Phase 0 — Audit & Plan — 2026-06-07
 - Audited the build prompt, Operating Manual, and both source workbooks.
 - Verified all 23 workbook sheets and their headers against the spec data model

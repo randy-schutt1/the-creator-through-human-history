@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ── Light mode: warm ivory / soft stone, deep navy ink, muted teal accent ── */
+    --background: 40 33% 96%;        /* warm ivory */
+    --foreground: 215 30% 16%;       /* deep navy ink */
+
+    --card: 40 30% 98%;
+    --card-foreground: 215 30% 16%;
+    --popover: 40 30% 99%;
+    --popover-foreground: 215 30% 16%;
+
+    --primary: 215 38% 20%;          /* deep navy */
+    --primary-foreground: 40 33% 97%;
+    --secondary: 38 24% 90%;         /* soft stone */
+    --secondary-foreground: 215 30% 20%;
+    --muted: 38 20% 91%;
+    --muted-foreground: 215 12% 42%;
+    --accent: 180 24% 90%;
+    --accent-foreground: 187 45% 22%;
+
+    --teal: 187 42% 36%;             /* muted teal */
+    --teal-foreground: 0 0% 100%;
+    --teal-soft: 184 38% 90%;
+    --gold: 38 52% 48%;              /* muted gold */
+    --gold-foreground: 30 40% 12%;
+    --gold-soft: 41 64% 90%;
+
+    --verified: 152 38% 34%;         /* calm green */
+    --verified-soft: 150 36% 90%;
+    --review: 36 76% 46%;            /* amber */
+    --review-soft: 40 84% 90%;
+    --blocked: 0 58% 46%;            /* restrained red */
+    --blocked-soft: 0 64% 93%;
+
+    --destructive: 0 58% 46%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 38 18% 84%;
+    --input: 38 18% 84%;
+    --ring: 187 42% 36%;
+    --radius: 0.6rem;
+
+    /* Sidebar — deeper than the page for grounding */
+    --sidebar: 215 34% 14%;
+    --sidebar-foreground: 40 24% 88%;
+    --sidebar-muted: 214 16% 62%;
+    --sidebar-accent: 187 46% 60%;
+    --sidebar-border: 215 28% 22%;
+  }
+
+  .dark {
+    /* ── Dark mode: deep charcoal-navy, ivory text, brighter teal ── */
+    --background: 216 28% 10%;
+    --foreground: 40 24% 92%;
+
+    --card: 216 26% 13%;
+    --card-foreground: 40 24% 92%;
+    --popover: 216 28% 12%;
+    --popover-foreground: 40 24% 92%;
+
+    --primary: 184 40% 62%;          /* teal becomes the bright primary in dark */
+    --primary-foreground: 216 30% 12%;
+    --secondary: 216 20% 18%;
+    --secondary-foreground: 40 24% 90%;
+    --muted: 216 18% 18%;
+    --muted-foreground: 214 14% 62%;
+    --accent: 216 22% 20%;
+    --accent-foreground: 184 40% 70%;
+
+    --teal: 184 44% 56%;
+    --teal-foreground: 216 30% 10%;
+    --teal-soft: 188 30% 22%;
+    --gold: 41 52% 58%;
+    --gold-foreground: 41 40% 10%;
+    --gold-soft: 40 28% 22%;
+
+    --verified: 152 40% 52%;
+    --verified-soft: 152 28% 20%;
+    --review: 38 72% 58%;
+    --review-soft: 38 40% 22%;
+    --blocked: 0 62% 60%;
+    --blocked-soft: 0 36% 24%;
+
+    --destructive: 0 62% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 216 18% 22%;
+    --input: 216 18% 24%;
+    --ring: 184 44% 56%;
+
+    --sidebar: 216 32% 8%;
+    --sidebar-foreground: 40 22% 86%;
+    --sidebar-muted: 214 14% 56%;
+    --sidebar-accent: 184 44% 60%;
+    --sidebar-border: 216 24% 16%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Arabic text: larger, looser, right-to-left aware, always selectable */
+  .arabic,
+  [lang="ar"] {
+    font-family: var(--font-naskh), ui-serif, serif;
+    direction: rtl;
+    line-height: 2;
+    font-size: 1.18em;
+    user-select: text;
+  }
+
+  /* Comfortable long-form reading measure */
+  .prose-reading {
+    max-width: 68ch;
+    line-height: 1.75;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-muted-foreground/25;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/40;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  /* Subtle geometric backdrop for hero areas — restrained, not decorative motif overload */
+  .bg-grid {
+    background-image: radial-gradient(
+      hsl(var(--foreground) / 0.04) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+}
