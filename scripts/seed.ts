@@ -7,9 +7,8 @@
 import "./load-env.ts";
 import path from "node:path";
 import fs from "node:fs";
-import { eq, and } from "drizzle-orm";
-import { closeDb, getDb, newId, nowIso } from "@/server/db";
-import { lookups } from "@/server/schema";
+import { closeDb } from "@/server/db";
+import { listWhere, createRow } from "@/server/repositories";
 import { importWorkbook } from "@/server/import/importer";
 import { importV3Workbook } from "@/server/import/v3";
 import { printReport } from "@/server/import/print-report";
@@ -26,21 +25,9 @@ const V3 =
 const SUPPLEMENTAL = ["Scholar Review Status"] as const;
 
 async function ensureLookup(category: string, value: string, order: number) {
-  const db = getDb();
-  const found = await db
-    .select()
-    .from(lookups)
-    .where(and(eq(lookups.category, category), eq(lookups.value, value)));
-  if (found.length) return;
-  await db.insert(lookups).values({
-    id: newId(),
-    category,
-    value,
-    sortOrder: order,
-    active: 1,
-    createdAt: nowIso(),
-    updatedAt: nowIso(),
-  });
+  const found = await listWhere("lookups", "category", category);
+  if (found.some((r) => r.value === value)) return;
+  await createRow("lookups", { category, value, sortOrder: order, active: 1 });
 }
 
 async function main() {

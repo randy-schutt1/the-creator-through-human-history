@@ -1,9 +1,13 @@
 /**
  * Backup / export service. JSON backup is the canonical full snapshot;
- * CSV-per-module and restore are added in Phase 6.
+ * CSV-per-module and restore round out the set.
+ *
+ * Rows are camelCase (the repository's app shape) — the JSON backup format is
+ * camelCase and unchanged from the Drizzle era.
  */
-import { getDb, newId, nowIso } from "@/server/db";
-import { TABLES, type ModuleKey, lookups, importHistory } from "@/server/schema";
+import { newId, nowIso } from "@/server/db";
+import { TABLES, type ModuleKey } from "@/server/schema";
+import { tableRows, replaceAll, insertRecord } from "@/server/repositories";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -17,12 +21,11 @@ export type JsonBackup = {
 const ALL_MODULES = Object.keys(TABLES) as ModuleKey[];
 
 export async function exportAllJson(): Promise<JsonBackup> {
-  const db = getDb();
   const tables: Record<string, any[]> = {};
   for (const m of ALL_MODULES) {
-    tables[m] = (await db.select().from(TABLES[m] as any)) as any[];
+    tables[m] = await tableRows(m);
   }
-  tables["importHistory"] = (await db.select().from(importHistory)) as any[];
+  tables["importHistory"] = await tableRows("importHistory");
   return {
     format: "tcthh-backup",
     version: 1,
@@ -45,9 +48,7 @@ export function toCsv(rows: any[]): string {
 }
 
 export async function moduleCsv(module: ModuleKey): Promise<string> {
-  const db = getDb();
-  const rows = (await db.select().from(TABLES[module] as any)) as any[];
-  return toCsv(rows);
+  return toCsv(await tableRows(module));
 }
 
 /**
@@ -56,19 +57,14 @@ export async function moduleCsv(module: ModuleKey): Promise<string> {
  */
 export async function restoreFromJson(backup: JsonBackup): Promise<{ restored: number }> {
   if (backup.format !== "tcthh-backup") throw new Error("Not a valid TCTHH backup file.");
-  const db = getDb();
   let restored = 0;
   for (const m of ALL_MODULES) {
-    const t = TABLES[m] as any;
     const rows = backup.tables[m] ?? [];
-    await db.delete(t);
-    for (const r of rows) {
-      await db.insert(t).values(r as any);
-      restored++;
-    }
+    await replaceAll(m, rows);
+    restored += rows.length;
   }
   // import_history is informational; append a marker rather than wiping it.
-  await db.insert(importHistory).values({
+  await insertRecord("importHistory", {
     id: newId(),
     fileName: "(restore from JSON backup)",
     importedAt: nowIso(),
@@ -81,6 +77,4 @@ export async function restoreFromJson(backup: JsonBackup): Promise<{ restored: n
   });
   return { restored };
 }
-
-void lookups;
 /* eslint-enable @typescript-eslint/no-explicit-any */

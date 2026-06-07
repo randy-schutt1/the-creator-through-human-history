@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { migrate } from "drizzle-orm/pglite/migrator";
-import { getDb, resetDb } from "@/server/db";
+import { getBackend, resetDb } from "@/server/db";
 
 export const KA_PATH = path.resolve(
   process.cwd(),
@@ -10,16 +9,13 @@ export const KA_PATH = path.resolve(
 );
 
 /**
- * Fresh migrated test DB on a brand-new in-memory PGlite instance (same Postgres
- * dialect as production, but offline). resetDb() ensures a clean instance.
+ * Fresh, empty in-memory backend for a test (no DB, no network). The in-memory
+ * backend is selected automatically because vitest sets NODE_ENV=test;
+ * resetDb() clears any state from a previous test.
  */
 export async function freshDb() {
   resetDb();
-  delete process.env.DATABASE_URL; // force the PGlite (in-memory) path
-  const db = getDb();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await migrate(db as any, { migrationsFolder: "./drizzle" });
-  return db;
+  return getBackend();
 }
 
 /** Build an in-memory .xlsx buffer written to a temp file; returns its path. */
