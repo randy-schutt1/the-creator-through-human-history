@@ -5,6 +5,15 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 5 — Distribution Layer — 2026-06-07
+- Content Ideas, Shorts Pipeline (Table + Board), Long-Form Pipeline (Table +
+  Board), Publications, and Content Templates.
+- Content detail pages carry a **production-readiness checklist** and claims
+  guardrails: blocked-claim and unreviewed-sensitive-claim warnings, plus a
+  "seed exceeds Light during foundational phase" caution — so nothing reads as
+  ready just because a row exists (build prompt §17).
+- Kanban boards move cards across stages with optimistic updates.
+
 ### Phase 4 — History Layer — 2026-06-07
 - Timeline: bespoke vertical chronology with a clear visual split between "what
   revelation establishes" (teal) and "historical context" (muted); category +

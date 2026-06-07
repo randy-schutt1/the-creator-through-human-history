@@ -81,7 +81,15 @@ function renderValue(f: Field, record: Row, rels: Map<string, React.ReactNode>):
   return <span>{String(v)}</span>;
 }
 
-export async function DetailPage({ module, id }: { module: ModuleKey; id: string }) {
+export async function DetailPage({
+  module,
+  id,
+  extra,
+}: {
+  module: ModuleKey;
+  id: string;
+  extra?: React.ReactNode;
+}) {
   const cfg = moduleConfig(module);
   if (!cfg) return notFound();
   const record = (await getById(module, id)) as Row | null;
@@ -127,6 +135,8 @@ export async function DetailPage({ module, id }: { module: ModuleKey; id: string
           </dl>
         </CardContent>
       </Card>
+
+      {extra ? <div className="mt-6">{extra}</div> : null}
 
       <p className="mt-4 text-xs text-muted-foreground">
         Created {formatDate(record.createdAt as string)} · Updated{" "}
