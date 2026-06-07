@@ -11,8 +11,13 @@ and a git commit. **Mandatory stop-for-review** checkpoints are marked 🛑.
 - [x] Preserve source files in `reference/`, working copies in `data/imports/`.
 - [x] Write `docs/ARCHITECTURE.md`, this plan, `FUTURE_ROADMAP.md`.
 - [x] Init git; governance docs (`README`, `CHANGELOG`, `DECISION_LOG`, `.env.example`).
-- [ ] Create GitHub remote + push; wire Forge Portal card + `start.sh` (per workspace contract).
-- [ ] Commit `chore: initialize local-first knowledge platform (phase 0)`.
+- [x] Create GitHub remote + push (`abdarrazzaq981/the-creator-through-human-history`, private).
+- [x] Add root `start.sh` (Phase-0 guard until the app is scaffolded); reserve port **3023**.
+- [x] Commit `chore: initialize local-first knowledge platform (phase 0)`.
+- [ ] **Deferred to Phase 1 checkpoint:** wire Forge Portal `launcher.js` PROJECTS entry +
+      `forges.js` card. The portal repo is currently mid-work on branch `codex/forge-resource-os`
+      with uncommitted edits to those exact files; and the card can only be *verified to launch*
+      once Phase 1 produces a runnable app. Wiring lands when both are clean.
 
 ## Phase 1 — Scaffold & Design System  🛑 STOP FOR VISUAL REVIEW
 

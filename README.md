@@ -55,7 +55,7 @@ tests/       Vitest + Playwright
 ```bash
 pnpm install
 cp .env.example .env
-pnpm dev            # http://localhost:3217
+pnpm dev            # http://localhost:3023
 ```
 
 ### Planned commands (added in their phases)
