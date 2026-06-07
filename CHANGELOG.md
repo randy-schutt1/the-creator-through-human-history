@@ -5,6 +5,22 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 2 — Database & Importer — 2026-06-07
+- Drizzle schema for all 22 modules + `import_history`; libsql client with dialect
+  isolation; generated + applied migrations (`pnpm db:generate` / `db:migrate`).
+- Repository layer — the sole DB access path (UI never imports Drizzle directly).
+- Workbook importer: exact sheet detection, header validation, Zod-free typed row
+  parsing, two-pass relation resolution (externalId → UUID, multi-valued as JSON),
+  upsert-by-externalId, dry-run mode, unknown-column logging, structured ImportReport.
+- Version 3 importer (DL-004): enriches the 104-week roadmap and seeds 728 Content
+  Ideas + 728 Shorts at the "Idea" stage with empty evidence fields.
+- CLIs: `import:workbook`, `import:workbook:dry-run`, `db:seed`, `backup:json`,
+  `export:csv`. Supplemental Scholar-Review-Status lookups seeded.
+- Import & Backup admin page: import panel (dry-run/apply), import history table,
+  JSON backup + CSV-zip export routes.
+- Verified: seed loads 303 KA rows + 1456 V3 rows; re-import is upsert-safe (0 new,
+  all updates); 9 importer/integrity tests pass (`pnpm test`).
+
 ### Phase 1 — Scaffold & Design System — 2026-06-07
 - Next.js 15 (App Router) + TypeScript + Tailwind + Radix primitives scaffolded.
 - Design system: navy/ivory/teal/gold palette with light + dark tokens; Inter +

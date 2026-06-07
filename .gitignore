@@ -13,9 +13,10 @@ next-env.d.ts
 .env*.local
 
 # Local database + backups (data is local-first, not committed)
-data/app.db
-data/app.db-*
+data/*.db
+data/*.db-*
 data/backups/
+data/tmp/
 
 # Build / cache / coverage
 dist/
