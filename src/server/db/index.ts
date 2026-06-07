@@ -48,8 +48,13 @@ function build(): { db: AnyDb; client: unknown; driver: "postgres" | "pglite" } 
   const url = resolvePostgresUrl();
   if (isPostgresUrl(url)) {
     // `prepare: false` is required for Supabase's transaction pooler (port 6543).
+    // Supabase requires TLS; `require` uses SSL without strict CA verification,
+    // which is correct for the pooler endpoint. (postgres-js only ever connects
+    // to Supabase here — local dev/tests use PGlite.)
+    const sslEnv = process.env.PGSSL; // allow override (e.g. "disable")
     const client = postgres(url as string, {
       prepare: false,
+      ssl: sslEnv === "disable" ? false : "require",
       max: Number(process.env.PG_POOL_MAX ?? 5),
       idle_timeout: 20,
       connection: { application_name: "tcthh" },
