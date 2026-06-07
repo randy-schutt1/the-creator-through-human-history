@@ -5,6 +5,15 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 4 — History Layer — 2026-06-07
+- Timeline: bespoke vertical chronology with a clear visual split between "what
+  revelation establishes" (teal) and "historical context" (muted); category +
+  revelation-basis filters; honest-approximation notice; detail pages.
+- Entities (prophets, scholars, figures, civilizations, locations, texts,
+  concepts) with related-topic links.
+- Religions & Cultures with a prominent "comparative study is subordinate to
+  Islamic foundations" notice and research-first fields.
+
 ### Phase 3 — Learning & Research Core — 2026-06-07
 - Config-driven CRUD system: a declarative module registry drives generic list
   tables (TanStack, faceted filters, global search), detail pages (relation
