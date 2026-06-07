@@ -1,0 +1,43 @@
+# Decision Log
+
+Durable engineering decisions for this build. (Distinct from the in-app **Decision Log**
+module, which records the user's project/research decisions.) Append-only; newest at top.
+
+---
+
+### DL-005 — Build in place; full workspace wiring incl. GitHub remote
+**Date:** 2026-06-07 · **Status:** Accepted
+The app is built in the existing `apps/The-Creator-Through-Human-History/` folder (source
+files moved into `reference/`). Per the workspace `apps/CLAUDE.md` mandatory contract, the
+project gets a GitHub remote (`github.com/abdarrazzaq981/the-creator-through-human-history`),
+a Forge Portal launcher entry + card, and a root `start.sh`. **This is wiring, not
+deployment** — the build prompt's "do not deploy / do not publish" rule is still honored: no
+hosting, no live site, no public release. *Confirmed by user.*
+
+### DL-004 — Seed the "Version 3 Master Architecture" workbook
+**Date:** 2026-06-07 · **Status:** Accepted
+In addition to the Knowledge Architecture workbook, the V3 Master Plan (104 weeks × 7
+pre-written short-form titles + long-form/book-chapter/course-module mapping) is imported to
+enrich the roadmap and pre-populate Content Ideas / Shorts at the "Idea" stage. The titles
+are research concepts, not verified content — they enter with **empty evidence fields** and
+inherit no confidence/scholar status. *Confirmed by user.*
+
+### DL-003 — Arabic typography: Noto Naskh Arabic + Inter
+**Date:** 2026-06-07 · **Status:** Accepted
+Noto Naskh Arabic (SIL Open Font License) is bundled for Arabic — licensed for
+redistribution, excellent Unicode coverage, renders as real selectable/copyable text (not
+images). Inter for Latin UI. Satisfies build prompt §7.3 ("no unlicensed fonts", "Arabic
+must render correctly and remain copyable").
+
+### DL-002 — ORM: Drizzle over Prisma
+**Date:** 2026-06-07 · **Status:** Accepted
+The build prompt allows either. Drizzle chosen for the strongest SQLite↔PostgreSQL parity
+(the required future migration path), lighter runtime, SQL-first migrations, and full
+TypeScript inference without a separate generate step at runtime. App-generated UUIDs and
+ISO-8601 text timestamps keep data portable across dialects.
+
+### DL-001 — Local-first SQLite, Next.js App Router, single process
+**Date:** 2026-06-07 · **Status:** Accepted
+Per build prompt §5. SQLite via `better-sqlite3`, one Next.js process, no server infra, no
+auth for the single-user MVP. DB access isolated behind a repository layer so Postgres is a
+later swap, not a rewrite.

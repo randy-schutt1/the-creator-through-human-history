@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Env / secrets
+.env
+.env.local
+.env*.local
+
+# Local database + backups (data is local-first, not committed)
+data/app.db
+data/app.db-*
+data/backups/
+
+# Build / cache / coverage
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
