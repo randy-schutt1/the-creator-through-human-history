@@ -1,0 +1,264 @@
+/**
+ * Declarative module registry — drives generic list tables, detail pages, and
+ * create/edit forms across the platform. Bespoke views (dashboard, topic detail
+ * tabs, claims risk, kanban, timeline, roadmap) layer on top of this data.
+ */
+import type { ModuleKey } from "@/server/schema";
+
+export type FieldKind =
+  | "text"
+  | "textarea"
+  | "arabic"
+  | "number"
+  | "date"
+  | "url"
+  | "lookup"
+  | "select"
+  | "relation"
+  | "readonly";
+
+export type Field = {
+  name: string;
+  label: string;
+  kind: FieldKind;
+  lookup?: string; // lookup category for kind:"lookup"
+  options?: string[]; // inline options for kind:"select"
+  rel?: { module: ModuleKey; multi?: boolean };
+  help?: string;
+  span2?: boolean; // full-width in the form grid
+  badge?: boolean; // render as a tone badge in detail/list
+};
+
+export type ModuleConfig = {
+  key: ModuleKey;
+  route: string;
+  title: string;
+  singular: string;
+  arabic?: string;
+  description?: string;
+  titleField: string;
+  subtitleField?: string;
+  searchKeys: string[];
+  columns: string[];
+  facets?: { field: string; lookup?: string }[];
+  fields: Field[];
+};
+
+const YESNO = ["Yes", "No"];
+
+export const MODULES: Partial<Record<ModuleKey, ModuleConfig>> = {
+  topics: {
+    key: "topics",
+    route: "/topics",
+    title: "Topics",
+    singular: "Topic",
+    description:
+      "The master registry of subjects to study and teach. Keep Tawhid central; let learning govern distribution.",
+    titleField: "topic",
+    subtitleField: "subtopic",
+    searchKeys: ["topic", "subtopic", "centralQuestion", "externalId", "pillar"],
+    columns: ["externalId", "topic", "pillar", "priority", "researchStatus", "historicalSeedLevel", "sensitivity"],
+    facets: [
+      { field: "pillar", lookup: "Pillar" },
+      { field: "priority", lookup: "Priority" },
+      { field: "researchStatus", lookup: "Research Status" },
+      { field: "sensitivity", lookup: "Claim Sensitivity" },
+      { field: "historicalSeedLevel", lookup: "Historical Seed Level" },
+    ],
+    fields: [
+      { name: "pillar", label: "Pillar", kind: "lookup", lookup: "Pillar", badge: true },
+      { name: "topic", label: "Topic", kind: "text", span2: true },
+      { name: "subtopic", label: "Subtopic", kind: "text" },
+      { name: "priority", label: "Priority", kind: "lookup", lookup: "Priority", badge: true },
+      { name: "centralQuestion", label: "Central question", kind: "textarea", span2: true, help: "The single question this topic answers." },
+      { name: "learningObjective", label: "Learning objective", kind: "textarea", span2: true },
+      { name: "quranAnchor", label: "Qur'an anchor", kind: "text" },
+      { name: "hadithAnchor", label: "Hadith anchor", kind: "text" },
+      { name: "historicalSeed", label: "Historical seed", kind: "textarea", span2: true, help: "How (lightly) this connects to human history." },
+      { name: "historicalSeedLevel", label: "Historical seed level", kind: "lookup", lookup: "Historical Seed Level", badge: true },
+      { name: "sensitivity", label: "Sensitivity", kind: "lookup", lookup: "Claim Sensitivity", badge: true },
+      { name: "researchStatus", label: "Research status", kind: "lookup", lookup: "Research Status", badge: true },
+      { name: "nextAction", label: "Next action", kind: "textarea", span2: true },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+
+  sources: {
+    key: "sources",
+    route: "/sources",
+    title: "Source Library",
+    singular: "Source",
+    description: "Books, PDFs, websites, lectures, and collections. Track reliability and review status.",
+    titleField: "title",
+    subtitleField: "authorOrCollection",
+    searchKeys: ["title", "authorOrCollection", "sourceType", "scope", "externalId"],
+    columns: ["externalId", "title", "sourceType", "authorOrCollection", "reviewed", "acquired"],
+    facets: [
+      { field: "sourceType", lookup: "Source Type" },
+      { field: "reviewed" },
+      { field: "acquired" },
+    ],
+    fields: [
+      { name: "title", label: "Title", kind: "text", span2: true },
+      { name: "sourceType", label: "Source type", kind: "lookup", lookup: "Source Type", badge: true },
+      { name: "authorOrCollection", label: "Author / collection", kind: "text" },
+      { name: "scope", label: "Scope", kind: "textarea", span2: true },
+      { name: "reliabilityUse", label: "Reliability / use", kind: "textarea", span2: true, help: "How this source may responsibly be used." },
+      { name: "locationOrUrl", label: "Location / URL", kind: "url", span2: true },
+      { name: "acquired", label: "Acquired?", kind: "select", options: YESNO },
+      { name: "reviewed", label: "Reviewed?", kind: "select", options: YESNO },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+
+  sourceNotes: {
+    key: "sourceNotes",
+    route: "/notes",
+    title: "Source Notes",
+    singular: "Source Note",
+    description: "Atomic research notes tied to a source and topic, with confidence and review flags. Arabic is preserved.",
+    titleField: "summary",
+    searchKeys: ["summary", "quoteOrExtract", "citationLocator", "tags", "externalId"],
+    columns: ["externalId", "summary", "noteType", "confidence", "isDirectQuote", "scholarReviewNeeded"],
+    facets: [
+      { field: "confidence", lookup: "Confidence" },
+      { field: "noteType" },
+      { field: "scholarReviewNeeded" },
+    ],
+    fields: [
+      { name: "sourceId", label: "Source", kind: "relation", rel: { module: "sources" } },
+      { name: "topicId", label: "Topic", kind: "relation", rel: { module: "topics" } },
+      { name: "noteType", label: "Note type", kind: "select", options: ["Summary", "Direct Quote", "Interpretation", "Application"] },
+      { name: "citationLocator", label: "Citation / locator", kind: "text", help: "Page, chapter, ayah, or hadith number. Required for direct quotes." },
+      { name: "summary", label: "Summary", kind: "textarea", span2: true },
+      { name: "isDirectQuote", label: "Direct quote?", kind: "select", options: YESNO },
+      { name: "quoteOrExtract", label: "Quote / extract", kind: "arabic", span2: true, help: "Exact wording. Arabic is preserved and selectable." },
+      { name: "interpretationOrApplication", label: "Interpretation / application", kind: "textarea", span2: true },
+      { name: "confidence", label: "Confidence", kind: "lookup", lookup: "Confidence", badge: true },
+      { name: "scholarReviewNeeded", label: "Scholar review needed?", kind: "select", options: YESNO },
+      { name: "tags", label: "Tags", kind: "text", span2: true },
+    ],
+  },
+
+  quranIndex: {
+    key: "quranIndex",
+    route: "/quran",
+    title: "Qur'an Index",
+    singular: "Qur'an Anchor",
+    arabic: "القرآن",
+    description: "Ayah-level anchors organized by topic and use case. Qur'an text is never auto-filled from the internet.",
+    titleField: "surah",
+    subtitleField: "ayahRange",
+    searchKeys: ["surah", "ayahRange", "useCase", "pillar", "externalId"],
+    columns: ["externalId", "surah", "ayahRange", "pillar", "useCase", "tafsirReviewed"],
+    facets: [
+      { field: "pillar", lookup: "Pillar" },
+      { field: "tafsirReviewed" },
+    ],
+    fields: [
+      { name: "surah", label: "Surah", kind: "text" },
+      { name: "ayahRange", label: "Ayah range", kind: "text" },
+      { name: "arabicOrTranslationNote", label: "Arabic / translation note", kind: "arabic", span2: true, help: "Optional. Do not paste full translations unless you have verified them." },
+      { name: "pillar", label: "Pillar", kind: "lookup", lookup: "Pillar", badge: true },
+      { name: "topicId", label: "Topic", kind: "relation", rel: { module: "topics" } },
+      { name: "useCase", label: "Use case", kind: "textarea", span2: true },
+      { name: "tafsirReviewed", label: "Tafsir reviewed?", kind: "select", options: YESNO },
+      { name: "tafsirSource", label: "Tafsir source", kind: "text" },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+
+  hadithIndex: {
+    key: "hadithIndex",
+    route: "/hadith",
+    title: "Hadith Index",
+    singular: "Hadith Anchor",
+    arabic: "الحديث",
+    description: "Hadith-level anchors by collection, grading, and topic. Grading is never fabricated.",
+    titleField: "reference",
+    subtitleField: "collection",
+    searchKeys: ["reference", "collection", "summary", "pillar", "externalId"],
+    columns: ["externalId", "collection", "reference", "pillar", "gradingOrStatus", "scholarReviewNeeded"],
+    facets: [
+      { field: "collection" },
+      { field: "pillar", lookup: "Pillar" },
+      { field: "scholarReviewNeeded" },
+    ],
+    fields: [
+      { name: "collection", label: "Collection", kind: "text" },
+      { name: "reference", label: "Reference", kind: "text", help: "e.g. Bukhari 1, Muslim 8. Do not invent references." },
+      { name: "topicId", label: "Topic", kind: "relation", rel: { module: "topics" } },
+      { name: "pillar", label: "Pillar", kind: "lookup", lookup: "Pillar", badge: true },
+      { name: "summary", label: "Summary", kind: "textarea", span2: true },
+      { name: "gradingOrStatus", label: "Grading / status", kind: "text", help: "Only record a grading you can cite." },
+      { name: "primaryUrl", label: "Primary URL", kind: "url", span2: true },
+      { name: "commentaryNeeded", label: "Commentary needed?", kind: "select", options: YESNO },
+      { name: "scholarReviewNeeded", label: "Scholar review needed?", kind: "select", options: YESNO },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+
+  researchQueue: {
+    key: "researchQueue",
+    route: "/research",
+    title: "Research Queue",
+    singular: "Research Question",
+    description: "Open questions requiring study, evidence, or scholar review.",
+    titleField: "question",
+    searchKeys: ["question", "whyItMatters", "outcome", "externalId"],
+    columns: ["externalId", "question", "priority", "status", "scholarQuestion", "dueDate"],
+    facets: [
+      { field: "status" },
+      { field: "priority", lookup: "Priority" },
+      { field: "scholarQuestion" },
+    ],
+    fields: [
+      { name: "question", label: "Question", kind: "textarea", span2: true },
+      { name: "topicId", label: "Topic", kind: "relation", rel: { module: "topics" } },
+      { name: "whyItMatters", label: "Why it matters", kind: "textarea", span2: true },
+      { name: "priority", label: "Priority", kind: "lookup", lookup: "Priority", badge: true },
+      { name: "status", label: "Status", kind: "select", options: ["Backlog", "Next Up", "In Research", "Awaiting Scholar", "Complete", "Deferred"], badge: true },
+      { name: "assignedTo", label: "Assigned to", kind: "text" },
+      { name: "sourceTargets", label: "Source targets", kind: "textarea", span2: true },
+      { name: "scholarQuestion", label: "Scholar question?", kind: "select", options: YESNO },
+      { name: "dueDate", label: "Due date", kind: "date" },
+      { name: "outcome", label: "Outcome", kind: "textarea", span2: true },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+
+  claims: {
+    key: "claims",
+    route: "/claims",
+    title: "Claims Register",
+    singular: "Claim",
+    description:
+      "The most important safeguard: what may be said publicly, how confidently, and what must not be said.",
+    titleField: "claim",
+    searchKeys: ["claim", "claimType", "allowedPublicWording", "externalId"],
+    columns: ["externalId", "claim", "claimType", "confidence", "sensitivity", "scholarReviewStatus"],
+    facets: [
+      { field: "confidence", lookup: "Confidence" },
+      { field: "sensitivity", lookup: "Claim Sensitivity" },
+      { field: "scholarReviewStatus", lookup: "Scholar Review Status" },
+      { field: "claimType" },
+    ],
+    fields: [
+      { name: "claim", label: "Claim", kind: "textarea", span2: true },
+      { name: "topicId", label: "Topic", kind: "relation", rel: { module: "topics" } },
+      { name: "claimType", label: "Claim type", kind: "select", options: ["Doctrinal", "Historical", "Comparative", "Interpretive", "Methodological"] },
+      { name: "sourceIds", label: "Sources", kind: "relation", rel: { module: "sources", multi: true } },
+      { name: "citationLocators", label: "Citation locators", kind: "textarea", span2: true },
+      { name: "confidence", label: "Confidence", kind: "lookup", lookup: "Confidence", badge: true },
+      { name: "sensitivity", label: "Sensitivity", kind: "lookup", lookup: "Claim Sensitivity", badge: true },
+      { name: "scholarReviewStatus", label: "Scholar review status", kind: "lookup", lookup: "Scholar Review Status", badge: true },
+      { name: "allowedPublicWording", label: "Allowed public wording", kind: "textarea", span2: true, help: "The exact phrasing safe to publish." },
+      { name: "doNotSay", label: "Do NOT say", kind: "textarea", span2: true, help: "Wording that would overstate or mislead. Never publish this." },
+      { name: "notes", label: "Notes", kind: "textarea", span2: true },
+    ],
+  },
+};
+
+export function moduleConfig(key: ModuleKey): ModuleConfig | undefined {
+  return MODULES[key];
+}

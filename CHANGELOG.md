@@ -5,6 +5,23 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Phase 3 — Learning & Research Core — 2026-06-07
+- Config-driven CRUD system: a declarative module registry drives generic list
+  tables (TanStack, faceted filters, global search), detail pages (relation
+  resolution), and create/edit forms (validation, unsaved-changes guard, toasts).
+- Dashboard wired to the database: current focus, roadmap progress, live counts,
+  and three calm charts computed from real data.
+- Topic Explorer + bespoke tabbed Topic detail (Overview / Qur'an / Hadith /
+  Sources / Notes / Timeline / Claims / Research / Content / Entities) with a
+  blocked-claims guardrail banner.
+- Source Library, Source Notes (Arabic-safe), Qur'an Index, Hadith Index — all
+  with no-fabrication guidance in field help text.
+- Research Queue with Table + Kanban (drag-to-move, optimistic updates).
+- Claims Register + bespoke claim detail: allowed-wording vs "Do NOT say" boxes,
+  blocked / review / approved banners, supporting-source links.
+- Global Search across 15 modules + ⌘K command palette wired through.
+- 14 tests pass (importer + data integrity + CRUD round-trip).
+
 ### Phase 2 — Database & Importer — 2026-06-07
 - Drizzle schema for all 22 modules + `import_history`; libsql client with dialect
   isolation; generated + applied migrations (`pnpm db:generate` / `db:migrate`).

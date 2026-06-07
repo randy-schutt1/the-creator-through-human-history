@@ -42,6 +42,35 @@ export async function getByExternalId(
   return rows[0] ?? null;
 }
 
+export async function listWhere(
+  module: ModuleKey,
+  column: string,
+  value: string
+): Promise<Row[]> {
+  const db = getDb();
+  const t = table(module);
+  if (!t[column]) return [];
+  return db.select().from(t).where(eq(t[column], value)) as Promise<Row[]>;
+}
+
+/** Rows whose JSON-array column contains the given id (e.g. entities.relatedTopicIds). */
+export async function listWhereJsonContains(
+  module: ModuleKey,
+  column: string,
+  id: string
+): Promise<Row[]> {
+  const rows = await listAll(module);
+  return rows.filter((r) => {
+    const raw = r[column];
+    if (!raw) return false;
+    try {
+      return (JSON.parse(raw) as string[]).includes(id);
+    } catch {
+      return false;
+    }
+  });
+}
+
 export async function getManyByIds(module: ModuleKey, ids: string[]): Promise<Row[]> {
   if (!ids.length) return [];
   const db = getDb();
