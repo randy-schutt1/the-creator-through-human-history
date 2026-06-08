@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { Bot, KeyRound, CheckCircle2, AlertTriangle, ArrowLeft } from "lucide-react";
+import { Bot, KeyRound, CheckCircle2, ArrowLeft } from "lucide-react";
 import { PageHeader, NoticeBox } from "@/components/ui/misc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { isConfigured, maskedKey, listModels, PROVIDERS } from "@/server/ai/openrouter";
+import { isConfigured, maskedKey, keySource, listModels, PROVIDERS } from "@/server/ai/openrouter";
 import { getSetting, SETTING_KEYS } from "@/server/settings";
 import { AiConsole, type ConsoleModel } from "./ai-console";
+import { AiKeyForm } from "./ai-key-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function AiSettingsPage() {
-  const configured = isConfigured();
-  const masked = maskedKey();
+  const configured = await isConfigured();
+  const masked = await maskedKey();
+  const source = await keySource();
   const defaultModel = await getSetting(SETTING_KEYS.aiDefaultModel);
 
   let groups: Awaited<ReturnType<typeof listModels>>["groups"] = [];
@@ -52,31 +54,19 @@ export default async function AiSettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {configured ? (
+          {configured && (
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="teal" className="gap-1">
                 <CheckCircle2 className="h-3 w-3" /> Connected
               </Badge>
-              <span className="text-muted-foreground">
-                Key <code className="rounded bg-muted px-1 py-0.5 text-xs">{masked}</code>
-                {total > 0 && <> · {total} models across {groups.length} providers</>}
-              </span>
-            </div>
-          ) : (
-            <NoticeBox tone="gold">
-              <span className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  No key configured. Add <code className="rounded bg-muted px-1 py-0.5 text-xs">OPENROUTER_API_KEY</code>{" "}
-                  to <code className="rounded bg-muted px-1 py-0.5 text-xs">.env.local</code> (local) and your Vercel
-                  project env (deployed), then reload. Get a key at{" "}
-                  <a className="text-teal underline" href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">
-                    openrouter.ai/keys
-                  </a>.
+              {total > 0 && (
+                <span className="text-muted-foreground">
+                  {total} models across {groups.length} providers
                 </span>
-              </span>
-            </NoticeBox>
+              )}
+            </div>
           )}
+          <AiKeyForm configured={configured} masked={masked} source={source} />
           {loadError && (
             <NoticeBox tone="blocked">Could not load models: {loadError}</NoticeBox>
           )}

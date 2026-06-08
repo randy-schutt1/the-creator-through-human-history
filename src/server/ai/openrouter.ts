@@ -9,7 +9,18 @@
  * for a human to verify — never a source of Qur'an text, hadith gradings, or
  * citations, and never auto-published.
  */
+import { getSetting, SETTING_KEYS } from "@/server/settings";
+
 const BASE = "https://openrouter.ai/api/v1";
+
+/**
+ * Resolve the API key: a key saved in-app (tcthh.app_settings) takes precedence,
+ * falling back to the OPENROUTER_API_KEY env var if present.
+ */
+export async function getApiKey(): Promise<string | null> {
+  const stored = await getSetting(SETTING_KEYS.aiOpenrouterKey);
+  return stored || process.env.OPENROUTER_API_KEY || null;
+}
 
 /** OpenRouter id prefixes for the providers the user asked to reach. */
 export const PROVIDERS: Record<string, string> = {
@@ -30,19 +41,27 @@ export type OrModel = {
   contextLength: number | null;
 };
 
-export function isConfigured(): boolean {
-  return !!process.env.OPENROUTER_API_KEY;
+export async function isConfigured(): Promise<boolean> {
+  return !!(await getApiKey());
 }
 
-export function maskedKey(): string | null {
-  const k = process.env.OPENROUTER_API_KEY;
+/** Whether the active key came from the env var (vs the in-app field). */
+export async function keySource(): Promise<"app" | "env" | null> {
+  const stored = await getSetting(SETTING_KEYS.aiOpenrouterKey);
+  if (stored) return "app";
+  if (process.env.OPENROUTER_API_KEY) return "env";
+  return null;
+}
+
+export async function maskedKey(): Promise<string | null> {
+  const k = await getApiKey();
   if (!k) return null;
   return k.length > 12 ? `${k.slice(0, 7)}…${k.slice(-4)}` : "set";
 }
 
-function headers(): Record<string, string> {
+function headers(key: string): Record<string, string> {
   return {
-    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
     "HTTP-Referer": "https://the-creator-through-human-history.vercel.app",
     "X-Title": "The Creator Through Human History",
@@ -51,8 +70,9 @@ function headers(): Record<string, string> {
 
 /** Live model catalog, filtered to the supported providers and grouped by provider. */
 export async function listModels(): Promise<{ groups: { slug: string; label: string; models: OrModel[] }[]; total: number }> {
-  if (!isConfigured()) return { groups: [], total: 0 };
-  const res = await fetch(`${BASE}/models`, { headers: headers(), cache: "no-store" });
+  const key = await getApiKey();
+  if (!key) return { groups: [], total: 0 };
+  const res = await fetch(`${BASE}/models`, { headers: headers(key), cache: "no-store" });
   if (!res.ok) throw new Error(`OpenRouter /models failed: ${res.status} ${res.statusText}`);
   const json = (await res.json()) as { data: Array<{ id: string; name?: string; context_length?: number }> };
 
@@ -81,12 +101,26 @@ export async function listModels(): Promise<{ groups: { slug: string; label: str
   return { groups, total };
 }
 
+/** Validate a candidate key by calling OpenRouter (does not persist it). */
+export async function validateKey(candidate: string): Promise<{ ok: boolean; error?: string }> {
+  if (!candidate.trim()) return { ok: false, error: "Empty key." };
+  try {
+    const res = await fetch(`${BASE}/key`, { headers: headers(candidate.trim()), cache: "no-store" });
+    if (res.ok) return { ok: true };
+    if (res.status === 401) return { ok: false, error: "Key rejected by OpenRouter (401)." };
+    return { ok: false, error: `OpenRouter returned ${res.status}.` };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
 /** Single-turn chat completion used by the test console. Returns assistant text. */
 export async function chat(model: string, message: string): Promise<string> {
-  if (!isConfigured()) throw new Error("OpenRouter is not configured.");
+  const key = await getApiKey();
+  if (!key) throw new Error("OpenRouter is not configured.");
   const res = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
-    headers: headers(),
+    headers: headers(key),
     body: JSON.stringify({
       model,
       messages: [{ role: "user", content: message }],

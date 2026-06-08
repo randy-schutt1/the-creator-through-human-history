@@ -1,8 +1,34 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { chat } from "@/server/ai/openrouter";
-import { setSetting, SETTING_KEYS } from "@/server/settings";
+import { chat, validateKey } from "@/server/ai/openrouter";
+import { setSetting, deleteSetting, SETTING_KEYS } from "@/server/settings";
+
+export async function saveApiKeyAction(
+  key: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const trimmed = key.trim();
+    if (!trimmed) return { ok: false, error: "Paste a key first." };
+    const check = await validateKey(trimmed);
+    if (!check.ok) return { ok: false, error: check.error ?? "Key rejected." };
+    await setSetting(SETTING_KEYS.aiOpenrouterKey, trimmed);
+    revalidatePath("/settings/ai");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
+export async function removeApiKeyAction(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await deleteSetting(SETTING_KEYS.aiOpenrouterKey);
+    revalidatePath("/settings/ai");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
 
 export async function testChatAction(
   model: string,

@@ -35,6 +35,16 @@ export async function setSetting(key: string, value: string): Promise<void> {
   if (error) throw new Error(`setSetting(${key}): ${error.message}`);
 }
 
+export async function deleteSetting(key: string): Promise<void> {
+  if (inMemoryMode()) {
+    memory.delete(key);
+    return;
+  }
+  const { error } = await getClient().from("app_settings").delete().eq("key", key);
+  if (error) throw new Error(`deleteSetting(${key}): ${error.message}`);
+}
+
 export const SETTING_KEYS = {
   aiDefaultModel: "ai.defaultModel",
+  aiOpenrouterKey: "ai.openrouterKey",
 } as const;
