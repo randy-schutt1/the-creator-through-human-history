@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Database, ShieldCheck, Palette, BookOpen } from "lucide-react";
+import { Database, ShieldCheck, Palette, BookOpen, Bot } from "lucide-react";
 import { PageHeader, NoticeBox } from "@/components/ui/misc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -46,6 +46,23 @@ export default async function SettingsPage() {
             </p>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">Import &amp; backup →</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bot className="h-4 w-4" /> AI Models
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p className="text-muted-foreground">
+              Connect OpenRouter to reach OpenAI, Anthropic, Grok, Google, DeepSeek, Qwen &amp; Mistral
+              models — as verification-required draft assistance only.
+            </p>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/settings/ai">Configure AI models →</Link>
             </Button>
           </CardContent>
         </Card>
