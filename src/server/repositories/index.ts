@@ -162,6 +162,23 @@ export async function distinctValues(module: ModuleKey, column: string): Promise
   return rows.map((r) => r.name);
 }
 
+// ── Full-text search ──────────────────────────────────────────────────────────
+/**
+ * FTS over a module's `search_vector` column. Returns camelCase rows, or `null`
+ * when the backend has no FTS (in-memory tests) or the query errors — callers
+ * then fall back to word-match.
+ */
+export async function ftsSearch(module: ModuleKey, query: string): Promise<Row[] | null> {
+  const backend = getBackend();
+  if (!backend.textSearch) return null;
+  try {
+    const rows = await backend.textSearch(module, query);
+    return rows.map((r) => fromDb(module, r));
+  } catch {
+    return null;
+  }
+}
+
 // ── Lookups ───────────────────────────────────────────────────────────────────
 export async function lookupValues(category: string): Promise<string[]> {
   const rows = await getBackend().where("lookups", dbCol("lookups", "category"), category);

@@ -43,9 +43,25 @@ not just policy:
 | **A — Doctrine & Learning** | Organize foundational Islamic learning; keep Tawhid central. | Taxonomy, Topics, Qur'an Index, Hadith Index, Glossary, Roadmap, Weekly Reviews |
 | **B — Research & Evidence** | Source-backed archive; govern claims. | Source Library, Source Notes, Research Queue, Claims Register |
 | **C — History & Comparative Context** | Lightly connect foundations to history; avoid speculation inflation. | Timeline, Entities, Religions & Cultures |
-| **D — Knowledge Distribution** | Convert learning into teaching, idea → published. | Content Ideas, Shorts Pipeline, Long-form Pipeline, Publications, Content Templates |
+| **D — Knowledge Distribution** | Convert learning into teaching, idea → posted. | **Studio** (unified `videos`: Today · Calendar · Pipeline · table + the video card), Publications, Content Templates |
 
 Cross-cutting: Dashboard, Global Search + Command Palette, Decision Log, Import/Backup, Settings.
+
+### 3.1 Studio (the video-production cockpit)
+
+Layer D was unified into one **`videos`** table (with a **`video_references`** join) and
+a Studio surface, replacing the former Content Ideas / Shorts / Long-Form modules
+(migrated; the old tables remain read-only for the importer + backup — see DL-009):
+
+- `/studio` **Today** — videos due to record today + overdue, each with a readiness
+  checklist and a one-click "Mark recorded".
+- `/studio/calendar` — month/week grid plotting **record date** and **publish date** as
+  toggleable layers; drag to reschedule; quick-add; an unscheduled rail.
+- `/studio/pipeline` — kanban by **Video Stage** (partial-update moves), filterable.
+- `/studio/videos/[id]` — the **video card**: Script (markdown + teleprompter), Research
+  (scoped reference picker over sources/notes/Qur'an/hadith/claims), guardrails strip,
+  and an AI draft tab that drafts **only** from attached references (`[VERIFY]`-marked,
+  never auto-published). Search uses Postgres FTS for the heavy text (videos/notes/claims).
 
 ## 4. Technical stack
 

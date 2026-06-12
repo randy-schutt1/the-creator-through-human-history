@@ -5,6 +5,24 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Studio — video-production cockpit — 2026-06-12
+- **Unified `videos` table** (+ `video_references` join) replacing Content Ideas, Shorts, and
+  Long-Form. Idempotent, backup-first migration merged **734 videos** (729 shorts + their
+  ideas, 4 standalone ideas, 1 long-form); counts reconciled, provenance kept in `migratedFrom`.
+  Old tables remain read-only for the importer/backup (importer retarget is a known gap).
+- **Studio** surface: **Today** (recordings due, readiness checklist, mark-recorded),
+  **Calendar** (month/week, record + publish layers, drag-to-reschedule, quick-add, unscheduled
+  rail), **Pipeline** (kanban by Video Stage, partial-update moves), and a **video card**
+  (inline-edit header, markdown Script + teleprompter, Research tab with a scoped reference
+  picker + external-link flow, claims guardrails strip).
+- **AI script drafting** (phase 1): drafts only from attached references, marks uncertainty
+  with `[VERIFY]`, honours each claim's "do not say", never auto-publishes; explicit insert.
+- **Search**: Postgres full-text (generated `search_vector` + GIN) for videos/notes/claims
+  with a word-match fallback; `videos` added to global search, old modules removed.
+- New lookups `Video Format` / `Video Stage`; dashboard content charts + "Recording today"
+  tile now read from `videos`; Playwright daily-loop E2E (create → card → advance → schedule
+  → delete) and auth-gate credentials wired into the test runner. New SQL under `migrations/`.
+
 ### Reliability, Postgres & E2E — 2026-06-07
 - Migrated the data layer to a dedicated Postgres `tcthh` schema, with Supabase-compatible
   postgres-js for hosted use and persistent PGlite locally.

@@ -5,6 +5,23 @@ module, which records the user's project/research decisions.) Append-only; newes
 
 ---
 
+### DL-009 — Studio: merge Content Ideas / Shorts / Long-Form into one `videos` table
+**Date:** 2026-06-12 · **Status:** Accepted
+The content side was three fragmented modules. Merged them into a single **`videos`** table
+(+ a **`video_references`** join) behind a **Studio** cockpit (Today / Calendar / Pipeline /
+card), per the approved Studio Uplift spec. Rationale: the daily loop is one object — open
+today's recording, see script + research on one card, mark recorded — which three tables made
+awkward. **Migration** (`scripts/migrate-videos.ts`, idempotent, backup-first): 729 shorts
+merged with their linked idea, 4 unreferenced ideas, 1 long-form → **734 videos**, provenance
+in `videos.migratedFrom`, counts reconciled. The old `content_ideas`/`shorts`/`longform`
+tables are **kept in the DB, read-only** (dropped from nav/MODULES/search/routes) so the
+workbook importer and backups keep working — retargeting the importer to `videos` is a
+**known deferred gap** (noted, not silently broken). New lookups: `Video Format`, `Video Stage`.
+Schema is applied via committed, idempotent SQL under `migrations/` AND the Supabase MCP.
+FTS (generated `search_vector` + GIN) added for the heavy text modules with a word-match
+fallback for the in-memory test backend. Phase-1 AI drafts **only** from attached references,
+labelled "verify before use", never auto-published.
+
 ### DL-008 — Postgres (Supabase) for deployment; PGlite locally
 **Date:** 2026-06-07 · **Status:** Accepted
 To deploy on Vercel (serverless, ephemeral read-only FS), the local-file SQLite store had
