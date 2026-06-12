@@ -87,6 +87,42 @@ export async function resolveVideoReferences(videoId: string): Promise<ResolvedR
   return out;
 }
 
+export type ReadinessItem = { label: string; state: "pass" | "warn" | "fail" };
+export type Readiness = { items: ReadinessItem[]; blocked: boolean; ready: boolean; refCount: number };
+
+/**
+ * Lightweight per-video readiness for the Today view (spec §5): script present,
+ * ≥1 reference attached, no blocked claims on the topic, scholar review where
+ * the topic/claims are sensitive (Medium+).
+ */
+export async function videoReadiness(video: Row): Promise<Readiness> {
+  const refs = await listWhere("videoReferences", "videoId", video.id);
+  const hasScript = !!String(video.script ?? "").trim();
+  let blocked = false;
+  let scholarWarn = false;
+
+  if (video.topicId) {
+    const [topic, claims] = await Promise.all([
+      getById("topics", video.topicId),
+      listWhere("claims", "topicId", video.topicId),
+    ]);
+    blocked = claims.some((c) => /block/i.test(String(c.scholarReviewStatus ?? "")));
+    const sensitive =
+      /medium|high|requires scholar/i.test(String(topic?.sensitivity ?? "")) ||
+      claims.some((c) => /high|requires scholar/i.test(String(c.sensitivity ?? "")));
+    const reviewed = /approved|reviewed with notes/i.test(String(video.scholarReview ?? ""));
+    scholarWarn = sensitive && !reviewed;
+  }
+
+  const items: ReadinessItem[] = [
+    { label: "Script written", state: hasScript ? "pass" : "warn" },
+    { label: "References attached", state: refs.length ? "pass" : "warn" },
+    { label: "No blocked claims", state: blocked ? "fail" : "pass" },
+    { label: "Scholar review where needed", state: scholarWarn ? "warn" : "pass" },
+  ];
+  return { items, blocked, ready: hasScript && refs.length > 0 && !blocked && !scholarWarn, refCount: refs.length };
+}
+
 export type RefCandidate = {
   refTable: string;
   refId: string;

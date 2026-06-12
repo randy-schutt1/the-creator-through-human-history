@@ -25,6 +25,7 @@ export type DashboardData = {
     blockedClaims: number;
     reviewClaims: number;
     readyToPublish: number;
+    recordingToday: number;
   };
   topicByPillar: Datum[];
   contentByStatus: Datum[];
@@ -121,7 +122,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
       </div>
 
       {/* Stat row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        <CountStat
+          label="Recording today"
+          value={data.counts.recordingToday}
+          href="/studio"
+          tone={data.counts.recordingToday > 0 ? "verified" : undefined}
+        />
         <CountStat label="Topics" value={data.counts.topics} href="/topics" />
         <CountStat label="Sources" value={data.counts.sources} href="/sources" />
         <CountStat
@@ -165,7 +172,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Content by status</CardTitle>
+            <CardTitle>Videos by stage</CardTitle>
           </CardHeader>
           <CardContent>
             <BarStatus data={data.contentByStatus} />

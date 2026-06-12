@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Search, BookOpen, ScrollText, Quote, BookMarked,
   CalendarRange, ClipboardCheck, Library, NotebookPen, ListTodo, ShieldAlert,
-  Clock, Users, Globe, BookCopy, LayoutTemplate,
+  Clock, Users, Globe, BookCopy, LayoutTemplate, Sun, KanbanSquare,
   GitBranch, Network, DatabaseBackup, Settings, Bot, Video, type LucideIcon,
 } from "lucide-react";
 
@@ -57,8 +57,10 @@ export const NAV: NavGroup[] = [
   {
     label: "Studio",
     items: [
-      { title: "Videos", href: "/studio/videos", icon: Video },
+      { title: "Today", href: "/studio", icon: Sun },
       { title: "Calendar", href: "/studio/calendar", icon: CalendarRange },
+      { title: "Pipeline", href: "/studio/pipeline", icon: KanbanSquare },
+      { title: "Videos", href: "/studio/videos", icon: Video },
     ],
   },
   {
