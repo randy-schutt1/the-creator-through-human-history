@@ -8,18 +8,21 @@ import { ValueBadge } from "@/components/ui/badge";
 import { DeleteButton } from "@/components/module/delete-button";
 import { ContentReadiness } from "@/components/content-readiness";
 import { VideoCard } from "@/components/studio/video-card";
+import { AiDraftPanel } from "@/components/studio/ai-draft-panel";
+import { isConfigured } from "@/server/ai/openrouter";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [video, references, stages, formats, priorities] = await Promise.all([
+  const [video, references, stages, formats, priorities, aiConfigured] = await Promise.all([
     getById("videos", id),
     resolveVideoReferences(id),
     lookupValues("Video Stage"),
     lookupValues("Video Format"),
     lookupValues("Priority"),
+    isConfigured(),
   ]);
   if (!video) return notFound();
 
@@ -44,6 +47,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         video={video}
         references={references}
         lookups={{ stages, formats, priorities }}
+        aiPanel={<AiDraftPanel videoId={id} refCount={references.length} configured={aiConfigured} />}
         guardrails={
           <ContentReadiness
             topicId={video.topicId}

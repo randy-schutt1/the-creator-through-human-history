@@ -114,6 +114,42 @@ export async function validateKey(candidate: string): Promise<{ ok: boolean; err
   }
 }
 
+/**
+ * System + user completion. Resolves the model from the in-app default when not
+ * given. Used by the AI script-drafting action.
+ */
+export async function complete(opts: {
+  system: string;
+  user: string;
+  model?: string;
+  temperature?: number;
+}): Promise<string> {
+  const key = await getApiKey();
+  if (!key) throw new Error("OpenRouter is not configured. Add a key in Settings → AI Models.");
+  const model =
+    opts.model || (await getSetting(SETTING_KEYS.aiDefaultModel)) || "anthropic/claude-3.5-sonnet";
+  const res = await fetch(`${BASE}/chat/completions`, {
+    method: "POST",
+    headers: headers(key),
+    body: JSON.stringify({
+      model,
+      temperature: opts.temperature ?? 0.4,
+      messages: [
+        { role: "system", content: opts.system },
+        { role: "user", content: opts.user },
+      ],
+    }),
+  });
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+    error?: { message?: string };
+  };
+  if (!res.ok || json.error) {
+    throw new Error(json.error?.message ?? `OpenRouter completion failed: ${res.status}`);
+  }
+  return json.choices?.[0]?.message?.content?.trim() ?? "";
+}
+
 /** Single-turn chat completion used by the test console. Returns assistant text. */
 export async function chat(model: string, message: string): Promise<string> {
   const key = await getApiKey();

@@ -87,6 +87,59 @@ export async function resolveVideoReferences(videoId: string): Promise<ResolvedR
   return out;
 }
 
+/**
+ * Gather the *text* of a video's attached references, for the AI draft prompt.
+ * Only stored material is included — nothing is fetched from outside. Claims
+ * contribute their allowed wording AND their "do not say" as an explicit
+ * constraint the model must respect.
+ */
+export async function gatherReferenceText(videoId: string): Promise<{ text: string; count: number }> {
+  const refs = await resolveVideoReferences(videoId);
+  if (!refs.length) return { text: "", count: 0 };
+  const blocks: string[] = [];
+
+  for (const r of refs) {
+    if (r.missing) continue;
+    const target = await getById(kindFor(r.refTable)!.module, r.refId);
+    if (!target) continue;
+    const lines: string[] = [`[${r.label}] ${r.title}`];
+    if (r.citationLocator) lines.push(`Locator: ${r.citationLocator}`);
+
+    switch (r.refTable) {
+      case "sources":
+        if (target.scope) lines.push(`Scope: ${target.scope}`);
+        if (target.reliabilityUse) lines.push(`Use: ${target.reliabilityUse}`);
+        if (target.locationOrUrl) lines.push(`At: ${target.locationOrUrl}`);
+        break;
+      case "source_notes":
+        if (target.summary) lines.push(`Summary: ${target.summary}`);
+        if (target.quoteOrExtract) lines.push(`Extract: ${target.quoteOrExtract}`);
+        if (target.interpretationOrApplication) lines.push(`Application: ${target.interpretationOrApplication}`);
+        break;
+      case "quran_index":
+        lines[0] = `[Qur'an anchor] ${target.surah ?? ""} ${target.ayahRange ?? ""}`.trim();
+        if (target.useCase) lines.push(`Use case: ${target.useCase}`);
+        if (target.arabicOrTranslationNote) lines.push(`Note: ${target.arabicOrTranslationNote}`);
+        lines.push("(Do not quote or translate the ayah unless the exact wording is given above.)");
+        break;
+      case "hadith_index":
+        lines[0] = `[Hadith anchor] ${target.collection ?? ""} ${target.reference ?? ""}`.trim();
+        if (target.summary) lines.push(`Summary: ${target.summary}`);
+        if (target.gradingOrStatus) lines.push(`Grading (as recorded): ${target.gradingOrStatus}`);
+        lines.push("(Do not assign or imply any grading beyond what is recorded above.)");
+        break;
+      case "claims":
+        if (target.allowedPublicWording) lines.push(`Allowed wording: ${target.allowedPublicWording}`);
+        if (target.doNotSay) lines.push(`DO NOT SAY: ${target.doNotSay}`);
+        break;
+    }
+    if (r.note) lines.push(`Why attached: ${r.note}`);
+    blocks.push(lines.join("\n"));
+  }
+
+  return { text: blocks.join("\n\n---\n\n"), count: blocks.length };
+}
+
 export type ReadinessItem = { label: string; state: "pass" | "warn" | "fail" };
 export type Readiness = { items: ReadinessItem[]; blocked: boolean; ready: boolean; refCount: number };
 
