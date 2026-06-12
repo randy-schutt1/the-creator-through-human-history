@@ -110,7 +110,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           { label: "Note", href: "/notes/new" },
           { label: "Claim", href: "/claims/new" },
           { label: "Research question", href: "/research/new" },
-          { label: "Content idea", href: "/ideas/new" },
+          { label: "Video", href: "/studio/videos/new" },
         ].map((q) => (
           <Button key={q.href} asChild variant="outline" size="sm">
             <Link href={q.href}>
@@ -145,7 +145,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <CountStat
           label="Ready to publish"
           value={data.counts.readyToPublish}
-          href="/shorts"
+          href="/studio/videos"
           tone="verified"
         />
       </div>

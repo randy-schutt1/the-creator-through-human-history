@@ -29,9 +29,7 @@ const SPECS: Spec[] = [
   { module: "religionsCultures", type: "Tradition", route: "/religions", titleField: "traditionOrCulture", fields: ["traditionOrCulture", "researchQuestion", "viewOfSupremeReality", "notes"] },
   { module: "claims", type: "Claim", route: "/claims", titleField: "claim", fields: ["claim", "claimType", "allowedPublicWording", "notes"] },
   { module: "researchQueue", type: "Research", route: "/research", titleField: "question", fields: ["question", "whyItMatters", "outcome"] },
-  { module: "contentIdeas", type: "Idea", route: "/ideas", titleField: "workingTitle", fields: ["workingTitle", "hook", "coreTakeaway", "pillar"] },
-  { module: "shorts", type: "Short", route: "/shorts", titleField: "title", fields: ["title", "platform", "notes"] },
-  { module: "longform", type: "Long-form", route: "/longform", titleField: "workingTitle", fields: ["workingTitle", "purpose", "notes"] },
+  { module: "videos", type: "Video", route: "/studio/videos", titleField: "title", fields: ["title", "hook", "coreTakeaway", "script", "pillar", "externalId"] },
   { module: "publications", type: "Publication", route: "/publications", titleField: "title", fields: ["title", "type", "notes"] },
   { module: "glossary", type: "Glossary", route: "/glossary", titleField: "term", fields: ["term", "arabicOrTransliteration", "workingDefinition", "category"] },
 ];
