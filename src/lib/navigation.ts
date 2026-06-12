@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Search, BookOpen, ScrollText, Quote, BookMarked,
   CalendarRange, ClipboardCheck, Library, NotebookPen, ListTodo, ShieldAlert,
   Clock, Users, Globe, Lightbulb, Clapperboard, Film, BookCopy, LayoutTemplate,
-  GitBranch, Network, DatabaseBackup, Settings, Bot, type LucideIcon,
+  GitBranch, Network, DatabaseBackup, Settings, Bot, Video, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -52,6 +52,12 @@ export const NAV: NavGroup[] = [
       { title: "Timeline", href: "/timeline", icon: Clock },
       { title: "Entities", href: "/entities", icon: Users },
       { title: "Religions & Cultures", href: "/religions", icon: Globe },
+    ],
+  },
+  {
+    label: "Studio",
+    items: [
+      { title: "Videos", href: "/studio/videos", icon: Video },
     ],
   },
   {

@@ -262,6 +262,58 @@ export const TABLE_META: Record<string, TableMeta> = {
       notes: "notes",
     },
   },
+  videos: {
+    table: "videos",
+    columns: {
+      id: "id",
+      externalId: "external_id",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+      format: "format",
+      topicId: "topic_id",
+      title: "title",
+      altTitles: "alt_titles",
+      hook: "hook",
+      coreTakeaway: "core_takeaway",
+      script: "script",
+      cta: "cta",
+      recordingNotes: "recording_notes",
+      stage: "stage",
+      priority: "priority",
+      pillar: "pillar",
+      audienceLevel: "audience_level",
+      historicalSeedLevel: "historical_seed_level",
+      scholarReview: "scholar_review",
+      platform: "platform",
+      recordDate: "record_date",
+      publishDate: "publish_date",
+      publishedUrl: "published_url",
+      views: "views",
+      saves: "saves",
+      shares: "shares",
+      comments: "comments",
+      targetLength: "target_length",
+      purpose: "purpose",
+      relatedVideoIds: "related_video_ids",
+      migratedFrom: "migrated_from",
+      notes: "notes",
+    },
+  },
+  videoReferences: {
+    table: "video_references",
+    columns: {
+      id: "id",
+      externalId: "external_id",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+      videoId: "video_id",
+      refTable: "ref_table",
+      refId: "ref_id",
+      citationLocator: "citation_locator",
+      note: "note",
+      sortOrder: "sort_order",
+    },
+  },
   publications: {
     table: "publications",
     columns: {
@@ -458,6 +510,8 @@ export const TABLES: Record<ModuleKey, TableMeta> = {
   contentIdeas: TABLE_META.contentIdeas,
   shorts: TABLE_META.shorts,
   longform: TABLE_META.longform,
+  videos: TABLE_META.videos,
+  videoReferences: TABLE_META.videoReferences,
   publications: TABLE_META.publications,
   researchQueue: TABLE_META.researchQueue,
   claims: TABLE_META.claims,
@@ -482,6 +536,8 @@ export type ModuleKey =
   | "contentIdeas"
   | "shorts"
   | "longform"
+  | "videos"
+  | "videoReferences"
   | "publications"
   | "researchQueue"
   | "claims"

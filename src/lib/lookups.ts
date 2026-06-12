@@ -29,6 +29,8 @@ export const LOOKUP_CATEGORIES = [
   "Historical Seed Level",
   "Religion Tradition",
   "Scholar Review Status",
+  "Video Format",
+  "Video Stage",
 ] as const;
 export type LookupCategory = (typeof LOOKUP_CATEGORIES)[number];
 
@@ -78,15 +80,21 @@ export const LOOKUP_SEED: Record<string, string[]> = {
     "Not needed", "Not reviewed", "Review requested", "Reviewed with notes",
     "Approved for public wording", "Blocked from publication",
   ],
+  // Studio uplift — the unified video pipeline vocabulary.
+  "Video Format": ["Short", "Long-Form"],
+  "Video Stage": [
+    "Idea", "Researching", "Scripted", "Ready to Record", "Recorded",
+    "Editing", "Scheduled", "Posted", "On Hold", "Canceled",
+  ],
 };
 
 const TONE_RULES: Array<{ test: RegExp; tone: BadgeTone }> = [
-  // Blocked / do-not-publish — restrained red
-  { test: /block|do not|forbidden|rejected/i, tone: "blocked" },
-  // Review needed / pending — amber
-  { test: /review|needs verification|pending|requested|tentative|open question|unverified/i, tone: "review" },
-  // Verified / approved / published — calm green
-  { test: /approved|published|verified|scholar reviewed|reviewed with notes|established|complete|done/i, tone: "verified" },
+  // Blocked / do-not-publish / canceled — restrained red
+  { test: /block|do not|forbidden|rejected|cancel/i, tone: "blocked" },
+  // Review needed / pending / on hold — amber
+  { test: /review|needs verification|pending|requested|tentative|open question|unverified|on hold/i, tone: "review" },
+  // Verified / approved / published / posted — calm green
+  { test: /approved|published|posted|verified|scholar reviewed|reviewed with notes|established|complete|done/i, tone: "verified" },
   // High priority / foundation — gold emphasis
   { test: /p0|foundation|high|deep|requires scholar/i, tone: "gold" },
 ];
@@ -96,7 +104,7 @@ export function toneFor(value?: string | null): BadgeTone {
   if (!value) return "neutral";
   for (const r of TONE_RULES) if (r.test.test(value)) return r.tone;
   // Active/working states lean teal; everything else neutral.
-  if (/research|planned|in progress|drafting|scripted|editing|scheduled|next up/i.test(value)) {
+  if (/research|planned|in progress|drafting|scripted|editing|scheduled|next up|ready to record|recorded/i.test(value)) {
     return "teal";
   }
   return "neutral";
