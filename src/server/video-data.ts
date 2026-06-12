@@ -1,0 +1,144 @@
+/**
+ * Server-side read helpers for the Studio video card: the reference-kind
+ * registry (what can be attached to a video), resolution of stored
+ * `video_references` rows into display-ready items, and the scoped reference
+ * search that powers the picker.
+ *
+ * Plain server-only module (NOT "use server") — imported by Server Components
+ * and by the mutating actions in ./video-actions.
+ */
+import type { ModuleKey } from "@/server/schema";
+import { listAll, getById, listWhere } from "@/server/repositories";
+import { truncate } from "@/lib/utils";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>;
+
+/** The five attachable libraries. `refTable` is the stable stored key. */
+export type RefKind = {
+  refTable: string;
+  module: ModuleKey;
+  label: string;
+  route: string;
+  titleField: string;
+  subtitleField?: string;
+  searchFields: string[];
+};
+
+export const REF_KINDS: RefKind[] = [
+  { refTable: "sources", module: "sources", label: "Source", route: "/sources", titleField: "title", subtitleField: "authorOrCollection", searchFields: ["title", "authorOrCollection", "sourceType", "scope"] },
+  { refTable: "source_notes", module: "sourceNotes", label: "Note", route: "/notes", titleField: "summary", subtitleField: "citationLocator", searchFields: ["summary", "quoteOrExtract", "interpretationOrApplication", "tags"] },
+  { refTable: "quran_index", module: "quranIndex", label: "Qur'an", route: "/quran", titleField: "surah", subtitleField: "ayahRange", searchFields: ["surah", "ayahRange", "useCase", "pillar"] },
+  { refTable: "hadith_index", module: "hadithIndex", label: "Hadith", route: "/hadith", titleField: "reference", subtitleField: "collection", searchFields: ["collection", "reference", "summary", "pillar"] },
+  { refTable: "claims", module: "claims", label: "Claim", route: "/claims", titleField: "claim", subtitleField: "claimType", searchFields: ["claim", "allowedPublicWording", "claimType"] },
+];
+
+const KIND_BY_TABLE = new Map(REF_KINDS.map((k) => [k.refTable, k]));
+export const kindFor = (refTable: string): RefKind | undefined => KIND_BY_TABLE.get(refTable);
+
+const titleOf = (kind: RefKind, row: Row) =>
+  String(row[kind.titleField] ?? row.externalId ?? "Untitled");
+
+/** A reference resolved for display on the card. */
+export type ResolvedReference = {
+  id: string; // the video_references row id
+  refTable: string;
+  refId: string;
+  label: string;
+  route: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  citationLocator: string | null;
+  note: string | null;
+  sortOrder: number;
+  missing: boolean; // the referenced row no longer exists
+  /** Claims only: the read-only "do not say" wording, surfaced as a guardrail. */
+  doNotSay?: string | null;
+  scholarReviewStatus?: string | null;
+};
+
+/** Resolve a video's attached references, ordered, into display items. */
+export async function resolveVideoReferences(videoId: string): Promise<ResolvedReference[]> {
+  const rows = await listWhere("videoReferences", "videoId", videoId);
+  rows.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  const out: ResolvedReference[] = [];
+  for (const r of rows) {
+    const kind = kindFor(r.refTable);
+    if (!kind) continue;
+    const target = await getById(kind.module, r.refId);
+    out.push({
+      id: r.id,
+      refTable: r.refTable,
+      refId: r.refId,
+      label: kind.label,
+      route: kind.route,
+      title: target ? titleOf(kind, target) : "(deleted)",
+      subtitle: target && kind.subtitleField ? String(target[kind.subtitleField] ?? "") : "",
+      href: `${kind.route}/${r.refId}`,
+      citationLocator: r.citationLocator ?? null,
+      note: r.note ?? null,
+      sortOrder: r.sortOrder ?? 0,
+      missing: !target,
+      doNotSay: kind.refTable === "claims" ? (target?.doNotSay ?? null) : null,
+      scholarReviewStatus: kind.refTable === "claims" ? (target?.scholarReviewStatus ?? null) : null,
+    });
+  }
+  return out;
+}
+
+export type RefCandidate = {
+  refTable: string;
+  refId: string;
+  label: string;
+  title: string;
+  subtitle: string;
+  snippet: string;
+};
+
+/**
+ * Scoped search across the five attachable libraries (word-match, mirroring
+ * searchAll). Excludes ids already attached to the video.
+ */
+export async function searchReferenceCandidates(
+  query: string,
+  opts: { exclude?: Set<string>; limit?: number } = {}
+): Promise<RefCandidate[]> {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const exclude = opts.exclude ?? new Set<string>();
+  const limit = opts.limit ?? 40;
+  const hits: RefCandidate[] = [];
+
+  await Promise.all(
+    REF_KINDS.map(async (kind) => {
+      const rows = await listAll(kind.module);
+      for (const r of rows) {
+        const key = `${kind.refTable}:${r.id}`;
+        if (exclude.has(key)) continue;
+        const hay = kind.searchFields.map((f) => r[f]).filter(Boolean).join("  ");
+        if (!hay.toLowerCase().includes(q)) continue;
+        const at = hay.toLowerCase().indexOf(q);
+        const start = Math.max(0, at - 30);
+        const snippet = (start > 0 ? "…" : "") + hay.slice(start, start + 110);
+        hits.push({
+          refTable: kind.refTable,
+          refId: r.id,
+          label: kind.label,
+          title: titleOf(kind, r),
+          subtitle: kind.subtitleField ? String(r[kind.subtitleField] ?? "") : "",
+          snippet: truncate(snippet, 130),
+        });
+      }
+    })
+  );
+
+  return hits
+    .sort((a, b) => {
+      const at = a.title.toLowerCase().includes(q) ? 0 : 1;
+      const bt = b.title.toLowerCase().includes(q) ? 0 : 1;
+      return at - bt;
+    })
+    .slice(0, limit);
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
