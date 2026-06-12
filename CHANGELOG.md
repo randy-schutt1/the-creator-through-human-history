@@ -5,11 +5,19 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Studio — workbook importer retargeted to `videos` — 2026-06-12
+- The workbook importer no longer writes the retired `content_ideas`/`shorts`/`longform`
+  tables. The Content Ideas / Shorts / Long-Form sheets are merged and transformed into
+  `videos` (a dedicated `importVideoSheets` step; V3 seeds one video per title), sharing the
+  migration's field/stage mapping via `src/server/import/video-merge.ts`. Idempotent —
+  reconciled by source external id in `videos.migratedFrom`, so re-imports update the migrated
+  rows instead of duplicating them (live dry-run: 0 imported / all updated vs. the 734 videos).
+  Closes the DL-009 gap (now DL-010).
+
 ### Studio — video-production cockpit — 2026-06-12
 - **Unified `videos` table** (+ `video_references` join) replacing Content Ideas, Shorts, and
   Long-Form. Idempotent, backup-first migration merged **734 videos** (729 shorts + their
   ideas, 4 standalone ideas, 1 long-form); counts reconciled, provenance kept in `migratedFrom`.
-  Old tables remain read-only for the importer/backup (importer retarget is a known gap).
 - **Studio** surface: **Today** (recordings due, readiness checklist, mark-recorded),
   **Calendar** (month/week, record + publish layers, drag-to-reschedule, quick-add, unscheduled
   rail), **Pipeline** (kanban by Video Stage, partial-update moves), and a **video card**

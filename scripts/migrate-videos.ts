@@ -20,75 +20,13 @@ import path from "node:path";
 import { closeDb } from "@/server/db";
 import { listAll, createRow } from "@/server/repositories";
 import { exportAllJson } from "@/server/backup/backup";
+import {
+  buildVideoFromShort, buildVideoFromIdea, buildVideoFromLongform,
+} from "@/server/import/video-merge";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const DRY = process.argv.includes("--dry-run");
-
-const blank = (v: unknown) => v == null || String(v).trim() === "";
-const firstOf = (...vals: unknown[]) => vals.find((v) => !blank(v)) ?? null;
-const lc = (v: unknown) => String(v ?? "").trim().toLowerCase();
-
-/** shorts.scriptStatus → Video Stage. */
-function shortStage(status: unknown, hasPublishDate: boolean): string {
-  switch (lc(status)) {
-    case "idea": return "Idea";
-    case "researching": return "Researching";
-    case "ready to script": return "Researching";
-    case "scripted": return "Scripted";
-    case "ready to record": return "Ready to Record";
-    case "recorded": return "Recorded";
-    case "editing": return "Editing";
-    case "ready to publish": return hasPublishDate ? "Scheduled" : "Editing";
-    case "published": return "Posted";
-    case "repurpose": return "Posted";
-    default: return "Idea";
-  }
-}
-
-/** longform.outlineStatus → Video Stage. */
-function longformStage(status: unknown, hasPublishDate: boolean, hasUrl: boolean): string {
-  switch (lc(status)) {
-    case "seed":
-    case "planned": return "Idea";
-    case "researching":
-    case "outline": return "Researching";
-    case "script": return "Scripted";
-    case "record": return "Ready to Record";
-    case "edit":
-    case "review": return "Editing";
-    case "publish": return hasUrl ? "Posted" : hasPublishDate ? "Scheduled" : "Editing";
-    case "repurpose": return "Posted";
-    default: return "Idea";
-  }
-}
-
-/** content_ideas.contentStatus (fallback researchStatus) → Video Stage. */
-function ideaStage(contentStatus: unknown, researchStatus: unknown): string {
-  switch (lc(contentStatus)) {
-    case "idea": return "Idea";
-    case "researching": return "Researching";
-    case "drafting": return "Scripted";
-    case "recorded": return "Recorded";
-    case "editing": return "Editing";
-    case "scheduled": return "Scheduled";
-    case "published": return "Posted";
-    case "repurpose": return "Posted";
-    case "archived": return "On Hold";
-    default:
-      return /research|progress|verification/i.test(lc(researchStatus)) ? "Researching" : "Idea";
-  }
-}
-
-const ideaFormat = (format: unknown) => (/long/i.test(lc(format)) ? "Long-Form" : "Short");
-
-/** Merge non-empty note fragments into one block. */
-function mergeNotes(...parts: Array<[label: string, value: unknown]>): string | null {
-  const out = parts
-    .filter(([, v]) => !blank(v))
-    .map(([label, v]) => (label ? `${label}: ${v}` : String(v)));
-  return out.length ? out.join("\n\n") : null;
-}
 
 async function main() {
   // 1. Backup first (always, even on dry-run — cheap insurance).
@@ -146,33 +84,8 @@ async function main() {
   for (const s of shorts) {
     if (migratedShort.has(s.id)) { counts.skipped++; continue; }
     const idea = s.ideaId ? ideaById.get(s.ideaId) : undefined;
-    const hasPublish = !blank(s.publishDate);
     const record: Row = {
-      title: firstOf(s.title, idea?.workingTitle),
-      format: "Short",
-      stage: shortStage(s.scriptStatus, hasPublish),
-      topicId: firstOf(s.topicId, idea?.topicId),
-      pillar: idea?.pillar ?? null,
-      hook: idea?.hook ?? null,
-      coreTakeaway: idea?.coreTakeaway ?? null,
-      cta: idea?.callToAction ?? null,
-      historicalSeedLevel: idea?.seedLevel ?? null,
-      audienceLevel: idea?.audienceLevel ?? null,
-      priority: idea?.priority ?? null,
-      platform: s.platform ?? null,
-      scholarReview: s.scholarReview ?? null,
-      recordDate: s.recordDate ?? null,
-      publishDate: s.publishDate ?? null,
-      publishedUrl: s.publishedUrl ?? null,
-      views: s.views ?? null,
-      saves: s.saves ?? null,
-      shares: s.shares ?? null,
-      comments: s.comments ?? null,
-      notes: mergeNotes(
-        ["", idea?.notes],
-        ["", s.notes],
-        ["Historical seed", idea?.historicalSeed],
-      ),
+      ...buildVideoFromShort(s, idea),
       migratedFrom: `short=${s.id}(${s.externalId ?? "?"})` +
         (idea ? `;idea=${idea.id}(${idea.externalId ?? "?"})` : ""),
     };
@@ -187,18 +100,7 @@ async function main() {
     if (referencedIdeaIds.has(idea.id)) continue;
     if (migratedIdea.has(idea.id)) { counts.skipped++; continue; }
     const record: Row = {
-      title: idea.workingTitle ?? null,
-      format: ideaFormat(idea.format),
-      stage: ideaStage(idea.contentStatus, idea.researchStatus),
-      topicId: idea.topicId ?? null,
-      pillar: idea.pillar ?? null,
-      hook: idea.hook ?? null,
-      coreTakeaway: idea.coreTakeaway ?? null,
-      cta: idea.callToAction ?? null,
-      historicalSeedLevel: idea.seedLevel ?? null,
-      audienceLevel: idea.audienceLevel ?? null,
-      priority: idea.priority ?? null,
-      notes: mergeNotes(["", idea.notes], ["Historical seed", idea.historicalSeed]),
+      ...buildVideoFromIdea(idea),
       migratedFrom: `idea=${idea.id}(${idea.externalId ?? "?"})`,
     };
     await emit(record);
@@ -215,17 +117,7 @@ async function main() {
       relatedVideoIds = mapped.length ? JSON.stringify(mapped) : null;
     } catch { /* leave null */ }
     const record: Row = {
-      title: lf.workingTitle ?? null,
-      format: "Long-Form",
-      stage: longformStage(lf.outlineStatus, !blank(lf.publishDate), !blank(lf.publishedUrl)),
-      topicId: lf.topicId ?? null,
-      purpose: lf.purpose ?? null,
-      targetLength: lf.targetLength ?? null,
-      scholarReview: lf.scholarReview ?? null,
-      publishDate: lf.publishDate ?? null,
-      publishedUrl: lf.publishedUrl ?? null,
-      relatedVideoIds,
-      notes: mergeNotes(["", lf.notes], ["Primary sources", lf.primarySources]),
+      ...buildVideoFromLongform(lf, relatedVideoIds),
       migratedFrom: `longform=${lf.id}(${lf.externalId ?? "?"})`,
     };
     await emit(record);
