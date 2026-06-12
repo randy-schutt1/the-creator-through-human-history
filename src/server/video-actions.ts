@@ -126,6 +126,28 @@ export async function addExternalLink(
   }
 }
 
+/** Quick-add a video from the calendar / unscheduled rail. */
+export async function createVideo(
+  data: { title: string; format?: string; stage?: string; recordDate?: string | null; publishDate?: string | null; topicId?: string | null }
+): Promise<{ ok: boolean; id?: string; error?: string }> {
+  try {
+    const title = data.title.trim();
+    if (!title) return { ok: false, error: "A title is required." };
+    const row = await createRow("videos", {
+      title,
+      format: data.format || "Short",
+      stage: data.stage || "Idea",
+      recordDate: data.recordDate || null,
+      publishDate: data.publishDate || null,
+      topicId: data.topicId || null,
+    });
+    revalidateVideo(row.id);
+    return { ok: true, id: row.id };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
 /** Quick stage advance used by Today/card (e.g. Ready to Record → Recorded). */
 export async function setVideoStage(
   id: string,

@@ -58,6 +58,7 @@ export const NAV: NavGroup[] = [
     label: "Studio",
     items: [
       { title: "Videos", href: "/studio/videos", icon: Video },
+      { title: "Calendar", href: "/studio/calendar", icon: CalendarRange },
     ],
   },
   {
