@@ -9,7 +9,7 @@ const DONE = /complete|published|done|archived/i;
 
 export async function loadDashboard(): Promise<DashboardData> {
   const [
-    topics, sources, research, claims, roadmapRows, ideas, shorts,
+    topics, sources, research, claims, roadmapRows, videos,
     notes, quran,
   ] = await Promise.all([
     listAll("topics"),
@@ -17,11 +17,14 @@ export async function loadDashboard(): Promise<DashboardData> {
     listAll("researchQueue"),
     listAll("claims"),
     listAll("roadmap"),
-    listAll("contentIdeas"),
-    listAll("shorts"),
+    listAll("videos"),
     listAll("sourceNotes"),
     listAll("quranIndex"),
   ]);
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const recordingToday = videos.filter((v) => String(v.recordDate ?? "").slice(0, 10) === today).length;
 
   // Roadmap progress: highest completed week, else 1.
   const completedWeeks = roadmapRows
@@ -57,9 +60,10 @@ export async function loadDashboard(): Promise<DashboardData> {
       String(c.scholarReviewStatus ?? c.sensitivity ?? "")
     )
   ).length;
-  const readyToPublish =
-    shorts.filter((s) => /ready to publish|scheduled/i.test(String(s.scriptStatus ?? ""))).length +
-    ideas.filter((i) => /scheduled|ready/i.test(String(i.contentStatus ?? ""))).length;
+  // Filmed but not yet posted: Recorded / Editing / Scheduled (spec §4.3).
+  const readyToPublish = videos.filter((v) =>
+    /recorded|editing|scheduled/i.test(String(v.stage ?? ""))
+  ).length;
 
   // Recently updated, merged across modules.
   const recentSrc: { rows: Row[]; type: string; route: string; title: string }[] = [
@@ -83,19 +87,19 @@ export async function loadDashboard(): Promise<DashboardData> {
     .slice(0, 7);
 
   const topicByPillar = await countByColumn("topics", "pillar");
-  const contentByStatus = await countByColumn("contentIdeas", "contentStatus");
+  const contentByStatus = await countByColumn("videos", "stage");
   const researchByStatus = await countByColumn("researchQueue", "status");
 
-  // Pipeline by shorts script stage (ordered).
+  // Pipeline by video stage (ordered, Video Stage lookup order).
   const STAGES = [
-    "Idea", "Researching", "Ready to Script", "Scripted", "Ready to Record",
-    "Recorded", "Editing", "Ready to Publish", "Published", "Repurpose",
+    "Idea", "Researching", "Scripted", "Ready to Record", "Recorded",
+    "Editing", "Scheduled", "Posted", "On Hold", "Canceled",
   ];
-  const stageCounts = await countByColumn("shorts", "scriptStatus");
+  const stageCounts = await countByColumn("videos", "stage");
   const stageMap = new Map(stageCounts.map((s) => [s.name, s.value]));
   const pipeline = STAGES
     .map((stage) => ({ stage, count: stageMap.get(stage) ?? 0 }))
-    .filter((p, i) => p.count > 0 || i < 7);
+    .filter((p, i) => p.count > 0 || i < 8);
 
   return {
     currentFocus: focusTopic
@@ -121,6 +125,7 @@ export async function loadDashboard(): Promise<DashboardData> {
       blockedClaims,
       reviewClaims,
       readyToPublish,
+      recordingToday,
     },
     topicByPillar,
     contentByStatus,

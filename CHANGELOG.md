@@ -5,6 +5,32 @@ All notable changes to this project. Format loosely follows
 
 ## [Unreleased]
 
+### Studio — workbook importer retargeted to `videos` — 2026-06-12
+- The workbook importer no longer writes the retired `content_ideas`/`shorts`/`longform`
+  tables. The Content Ideas / Shorts / Long-Form sheets are merged and transformed into
+  `videos` (a dedicated `importVideoSheets` step; V3 seeds one video per title), sharing the
+  migration's field/stage mapping via `src/server/import/video-merge.ts`. Idempotent —
+  reconciled by source external id in `videos.migratedFrom`, so re-imports update the migrated
+  rows instead of duplicating them (live dry-run: 0 imported / all updated vs. the 734 videos).
+  Closes the DL-009 gap (now DL-010).
+
+### Studio — video-production cockpit — 2026-06-12
+- **Unified `videos` table** (+ `video_references` join) replacing Content Ideas, Shorts, and
+  Long-Form. Idempotent, backup-first migration merged **734 videos** (729 shorts + their
+  ideas, 4 standalone ideas, 1 long-form); counts reconciled, provenance kept in `migratedFrom`.
+- **Studio** surface: **Today** (recordings due, readiness checklist, mark-recorded),
+  **Calendar** (month/week, record + publish layers, drag-to-reschedule, quick-add, unscheduled
+  rail), **Pipeline** (kanban by Video Stage, partial-update moves), and a **video card**
+  (inline-edit header, markdown Script + teleprompter, Research tab with a scoped reference
+  picker + external-link flow, claims guardrails strip).
+- **AI script drafting** (phase 1): drafts only from attached references, marks uncertainty
+  with `[VERIFY]`, honours each claim's "do not say", never auto-publishes; explicit insert.
+- **Search**: Postgres full-text (generated `search_vector` + GIN) for videos/notes/claims
+  with a word-match fallback; `videos` added to global search, old modules removed.
+- New lookups `Video Format` / `Video Stage`; dashboard content charts + "Recording today"
+  tile now read from `videos`; Playwright daily-loop E2E (create → card → advance → schedule
+  → delete) and auth-gate credentials wired into the test runner. New SQL under `migrations/`.
+
 ### Reliability, Postgres & E2E — 2026-06-07
 - Migrated the data layer to a dedicated Postgres `tcthh` schema, with Supabase-compatible
   postgres-js for hosted use and persistent PGlite locally.

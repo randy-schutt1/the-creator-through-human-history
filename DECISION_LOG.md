@@ -5,6 +5,39 @@ module, which records the user's project/research decisions.) Append-only; newes
 
 ---
 
+### DL-010 — Workbook importer retargeted to `videos` (closes the DL-009 gap)
+**Date:** 2026-06-12 · **Status:** Accepted
+DL-009 left the workbook importer writing to the retired `content_ideas`/`shorts`/`longform`
+tables. Retargeted it: the Content Ideas / Shorts / Long-Form sheets are now merged and
+transformed into `videos` by a dedicated `importVideoSheets` step (generic engine untouched
+for the other 19 sheets), and the V3 importer seeds one `videos` row per title instead of an
+idea + short. The field/stage/format mapping is shared with the one-time migration via a new
+`src/server/import/video-merge.ts` (the migration script now imports the same builders), so
+both writers produce identical rows. **Idempotency:** reconciled by the source external id
+embedded in `videos.migratedFrom` as a `(EXT)` token — works against rows written by either
+the migration (`short=<uuid>(V3-W001-S1)`) or the importer (`short=(V3-W001-S1)`), so a
+re-import updates the migrated row rather than duplicating it. The legacy tables are no longer
+written at all. Verified by a live dry-run: every video source row reconciles to **0 imported
+/ all updated** against the existing 734 videos; in-memory tests cover the merge, idempotency,
+and migration-format reconciliation.
+
+### DL-009 — Studio: merge Content Ideas / Shorts / Long-Form into one `videos` table
+**Date:** 2026-06-12 · **Status:** Accepted
+The content side was three fragmented modules. Merged them into a single **`videos`** table
+(+ a **`video_references`** join) behind a **Studio** cockpit (Today / Calendar / Pipeline /
+card), per the approved Studio Uplift spec. Rationale: the daily loop is one object — open
+today's recording, see script + research on one card, mark recorded — which three tables made
+awkward. **Migration** (`scripts/migrate-videos.ts`, idempotent, backup-first): 729 shorts
+merged with their linked idea, 4 unreferenced ideas, 1 long-form → **734 videos**, provenance
+in `videos.migratedFrom`, counts reconciled. The old `content_ideas`/`shorts`/`longform`
+tables are **kept in the DB, read-only** (dropped from nav/MODULES/search/routes) so the
+workbook importer and backups keep working — retargeting the importer to `videos` is a
+**known deferred gap** (noted, not silently broken). New lookups: `Video Format`, `Video Stage`.
+Schema is applied via committed, idempotent SQL under `migrations/` AND the Supabase MCP.
+FTS (generated `search_vector` + GIN) added for the heavy text modules with a word-match
+fallback for the in-memory test backend. Phase-1 AI drafts **only** from attached references,
+labelled "verify before use", never auto-published.
+
 ### DL-008 — Postgres (Supabase) for deployment; PGlite locally
 **Date:** 2026-06-07 · **Status:** Accepted
 To deploy on Vercel (serverless, ephemeral read-only FS), the local-file SQLite store had

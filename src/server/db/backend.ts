@@ -33,6 +33,12 @@ export interface Backend {
   updateById(tableKey: string, id: string, patch: Row): Promise<void>;
   deleteById(tableKey: string, id: string): Promise<void>;
   deleteAll(tableKey: string): Promise<void>;
+  /**
+   * Optional full-text search over a table's generated `search_vector` column
+   * (websearch query). Present only where the DB supports it (Supabase); the
+   * in-memory backend omits it so callers fall back to word-match.
+   */
+  textSearch?(tableKey: string, query: string): Promise<Row[]>;
 }
 
 function physical(tableKey: string): string {
@@ -102,6 +108,15 @@ export class SupabaseBackend implements Backend {
     // PostgREST requires a filter on delete; match every (non-empty) id.
     const { error } = await this.t(tableKey).delete().neq("id", "__none__");
     if (error) throw new Error(`${tableKey}.deleteAll: ${error.message}`);
+  }
+
+  async textSearch(tableKey: string, query: string): Promise<Row[]> {
+    const { data, error } = await this.t(tableKey)
+      .select("*")
+      .textSearch("search_vector", query, { type: "websearch" })
+      .limit(60);
+    if (error) throw new Error(`${tableKey}.textSearch: ${error.message}`);
+    return data ?? [];
   }
 }
 

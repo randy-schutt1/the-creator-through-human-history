@@ -1,6 +1,9 @@
 import type { ModuleKey } from "@/server/schema";
-import { listAll } from "@/server/repositories";
+import { listAll, ftsSearch } from "@/server/repositories";
 import { truncate } from "@/lib/utils";
+
+/** Heavy-text modules that use Postgres FTS when the backend supports it. */
+const FTS_MODULES = new Set<ModuleKey>(["videos", "sourceNotes", "claims"]);
 
 export type SearchHit = {
   type: string;
@@ -29,36 +32,51 @@ const SPECS: Spec[] = [
   { module: "religionsCultures", type: "Tradition", route: "/religions", titleField: "traditionOrCulture", fields: ["traditionOrCulture", "researchQuestion", "viewOfSupremeReality", "notes"] },
   { module: "claims", type: "Claim", route: "/claims", titleField: "claim", fields: ["claim", "claimType", "allowedPublicWording", "notes"] },
   { module: "researchQueue", type: "Research", route: "/research", titleField: "question", fields: ["question", "whyItMatters", "outcome"] },
-  { module: "contentIdeas", type: "Idea", route: "/ideas", titleField: "workingTitle", fields: ["workingTitle", "hook", "coreTakeaway", "pillar"] },
-  { module: "shorts", type: "Short", route: "/shorts", titleField: "title", fields: ["title", "platform", "notes"] },
-  { module: "longform", type: "Long-form", route: "/longform", titleField: "workingTitle", fields: ["workingTitle", "purpose", "notes"] },
+  { module: "videos", type: "Video", route: "/studio/videos", titleField: "title", fields: ["title", "hook", "coreTakeaway", "script", "pillar", "externalId"] },
   { module: "publications", type: "Publication", route: "/publications", titleField: "title", fields: ["title", "type", "notes"] },
   { module: "glossary", type: "Glossary", route: "/glossary", titleField: "term", fields: ["term", "arabicOrTransliteration", "workingDefinition", "category"] },
 ];
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>;
+
+function toHit(spec: Spec, r: Row, q: string): SearchHit {
+  const hay = spec.fields.map((f) => r[f]).filter(Boolean).join("  ");
+  const at = hay.toLowerCase().indexOf(q);
+  // FTS matches can be stemmed (no literal substring); fall back to the start.
+  const start = at >= 0 ? Math.max(0, at - 40) : 0;
+  const snippet = (start > 0 ? "…" : "") + hay.slice(start, start + 120);
+  return {
+    type: spec.type,
+    module: spec.module,
+    href: `${spec.route}/${r.id}`,
+    title: String(r[spec.titleField] ?? r.externalId ?? "Untitled"),
+    snippet: truncate(snippet, 140),
+  };
+}
+
 export async function searchAll(query: string, limit = 60): Promise<SearchHit[]> {
-  const q = query.trim().toLowerCase();
+  const raw = query.trim();
+  const q = raw.toLowerCase();
   if (!q) return [];
   const hits: SearchHit[] = [];
 
   await Promise.all(
     SPECS.map(async (spec) => {
+      // Heavy modules: try Postgres FTS first (indexed, searches long bodies).
+      if (FTS_MODULES.has(spec.module)) {
+        const fts = await ftsSearch(spec.module, raw);
+        if (fts) {
+          for (const r of fts) hits.push(toHit(spec, r, q));
+          return;
+        }
+        // else fall through to word-match (in-memory backend / FTS error)
+      }
       const rows = await listAll(spec.module);
       for (const r of rows) {
         const hay = spec.fields.map((f) => r[f]).filter(Boolean).join("  ");
         if (!hay.toLowerCase().includes(q)) continue;
-        // Build a snippet around the match.
-        const lower = hay.toLowerCase();
-        const at = lower.indexOf(q);
-        const start = Math.max(0, at - 40);
-        const snippet = (start > 0 ? "…" : "") + hay.slice(start, start + 120);
-        hits.push({
-          type: spec.type,
-          module: spec.module,
-          href: `${spec.route}/${r.id}`,
-          title: String(r[spec.titleField] ?? r.externalId ?? "Untitled"),
-          snippet: truncate(snippet, 140),
-        });
+        hits.push(toHit(spec, r, q));
       }
     })
   );
@@ -72,3 +90,4 @@ export async function searchAll(query: string, limit = 60): Promise<SearchHit[]>
     })
     .slice(0, limit);
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */

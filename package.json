@@ -15,6 +15,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "import:workbook": "tsx scripts/import-workbook.ts",
     "import:workbook:dry-run": "tsx scripts/import-workbook.ts --dry-run",
+    "migrate:videos": "tsx scripts/migrate-videos.ts",
     "backup:json": "tsx scripts/backup-json.ts",
     "export:csv": "tsx scripts/export-csv.ts"
   },

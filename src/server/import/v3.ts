@@ -13,6 +13,9 @@ import { newId, nowIso } from "@/server/db";
 import type { ModuleKey } from "@/server/schema";
 import { listAll, insertRecord, updateRecord } from "@/server/repositories";
 import type { ImportReport } from "@/server/import/importer";
+import {
+  buildVideoFromShort, indexVideosBySourceExt, vidSequencer, importProvenance,
+} from "@/server/import/video-merge";
 
 const SHEET = "Version 3 Master Plan";
 
@@ -69,10 +72,12 @@ export async function importV3Workbook(
   // existing external ids for upsert detection.
   const exRoadmap = new Map<string, string>();
   for (const r of await listAll("roadmap")) if (r.externalId) exRoadmap.set(r.externalId, r.id);
-  const exIdeas = new Map<string, string>();
-  for (const r of await listAll("contentIdeas")) if (r.externalId) exIdeas.set(r.externalId, r.id);
-  const exShorts = new Map<string, string>();
-  for (const r of await listAll("shorts")) if (r.externalId) exShorts.set(r.externalId, r.id);
+
+  // Seeded titles now become `videos` (DL-009), reconciled with the migration by
+  // source external id (V3-W###-S# / V3I-W###-S#) embedded in migratedFrom.
+  const existingVideos = await listAll("videos");
+  const vExtIndex = indexVideosBySourceExt(existingVideos);
+  const vNextExt = vidSequencer(existingVideos);
 
   const upsert = async (
     moduleKey: ModuleKey,
@@ -91,6 +96,29 @@ export async function importV3Workbook(
     ex.set(externalId, id);
     if (existingId) sr.updated++;
     else sr.imported++;
+  };
+
+  /** Upsert a seeded video, reconciled by source external id (idempotent). */
+  const videoUpsert = async (
+    matchExts: string[],
+    content: Record<string, unknown>,
+    provenance: string
+  ) => {
+    const existingId = matchExts.map((e) => vExtIndex.get(e)).find(Boolean);
+    if (existingId) {
+      if (!dryRun) await updateRecord("videos", existingId, { ...content, updatedAt: nowIso() });
+      for (const e of matchExts) vExtIndex.set(e, existingId);
+      sr.updated++;
+    } else {
+      const id = newId();
+      const record = {
+        id, externalId: vNextExt(), migratedFrom: provenance,
+        createdAt: nowIso(), updatedAt: nowIso(), ...content,
+      };
+      if (!dryRun) await insertRecord("videos", record);
+      for (const e of matchExts) vExtIndex.set(e, id);
+      sr.imported++;
+    }
   };
 
   for (let i = 1; i < grid.length; i++) {
@@ -124,37 +152,31 @@ export async function importV3Workbook(
         phase: week <= 52 ? "Year 1 — Foundations" : "Year 2 — Expansion",
       });
 
-      // Seed one Content Idea + one Short per video title (Idea stage, empty evidence).
+      // Seed one Short-format video per title (Idea stage, empty evidence). The
+      // synthetic idea+short shapes feed the shared builder, so a seeded video
+      // is identical to what the migration produced from the old idea+short.
       for (let k = 0; k < titles.length; k++) {
         const title = titles[k];
         const ideaExt = `V3I-W${w3}-S${k + 1}`;
-        await upsert("contentIdeas", exIdeas, ideaExt, {
-          pillar,
-          topicId,
-          workingTitle: title,
-          hook: null,
-          coreTakeaway: null,
-          historicalSeed: s(row[cHist]),
-          seedLevel: "Light",
-          format: "Short",
-          audienceLevel: "Foundational",
-          priority: "P2 - Medium",
-          researchStatus: "Inbox",
-          contentStatus: "Idea",
+        const shortExt = `V3-W${w3}-S${k + 1}`;
+        const seededIdea = {
+          pillar, topicId, workingTitle: title,
+          hook: null, coreTakeaway: null, historicalSeed: s(row[cHist]),
+          seedLevel: "Light", format: "Short", audienceLevel: "Foundational",
+          priority: "P2 - Medium", researchStatus: "Inbox", contentStatus: "Idea",
           callToAction: null,
           notes: `Seeded from Version 3 Master Plan (Week ${week}). Qur'an: ${s(row[cQuran]) ?? "—"}; Hadith: ${s(row[cHadith]) ?? "—"}.`,
-        });
-        const shortExt = `V3-W${w3}-S${k + 1}`;
-        await upsert("shorts", exShorts, shortExt, {
-          ideaId: exIdeas.get(ideaExt) ?? null,
-          topicId,
-          title,
-          platform: null,
-          scriptStatus: "Idea",
-          researchStatus: "Inbox",
-          scholarReview: "Not reviewed",
+        };
+        const seededShort = {
+          topicId, title, platform: null, scriptStatus: "Idea",
+          researchStatus: "Inbox", scholarReview: "Not reviewed",
           notes: `Seeded from Version 3 Master Plan (Week ${week}, title ${k + 1}/${titles.length}).`,
-        });
+        };
+        await videoUpsert(
+          [shortExt, ideaExt],
+          buildVideoFromShort(seededShort, seededIdea),
+          importProvenance({ short: shortExt, idea: ideaExt })
+        );
       }
     } catch (e) {
       sr.failed++;

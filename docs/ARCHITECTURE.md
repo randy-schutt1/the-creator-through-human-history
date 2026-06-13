@@ -43,9 +43,25 @@ not just policy:
 | **A — Doctrine & Learning** | Organize foundational Islamic learning; keep Tawhid central. | Taxonomy, Topics, Qur'an Index, Hadith Index, Glossary, Roadmap, Weekly Reviews |
 | **B — Research & Evidence** | Source-backed archive; govern claims. | Source Library, Source Notes, Research Queue, Claims Register |
 | **C — History & Comparative Context** | Lightly connect foundations to history; avoid speculation inflation. | Timeline, Entities, Religions & Cultures |
-| **D — Knowledge Distribution** | Convert learning into teaching, idea → published. | Content Ideas, Shorts Pipeline, Long-form Pipeline, Publications, Content Templates |
+| **D — Knowledge Distribution** | Convert learning into teaching, idea → posted. | **Studio** (unified `videos`: Today · Calendar · Pipeline · table + the video card), Publications, Content Templates |
 
 Cross-cutting: Dashboard, Global Search + Command Palette, Decision Log, Import/Backup, Settings.
+
+### 3.1 Studio (the video-production cockpit)
+
+Layer D was unified into one **`videos`** table (with a **`video_references`** join) and
+a Studio surface, replacing the former Content Ideas / Shorts / Long-Form modules
+(migrated; the old tables remain read-only for the importer + backup — see DL-009):
+
+- `/studio` **Today** — videos due to record today + overdue, each with a readiness
+  checklist and a one-click "Mark recorded".
+- `/studio/calendar` — month/week grid plotting **record date** and **publish date** as
+  toggleable layers; drag to reschedule; quick-add; an unscheduled rail.
+- `/studio/pipeline` — kanban by **Video Stage** (partial-update moves), filterable.
+- `/studio/videos/[id]` — the **video card**: Script (markdown + teleprompter), Research
+  (scoped reference picker over sources/notes/Qur'an/hadith/claims), guardrails strip,
+  and an AI draft tab that drafts **only** from attached references (`[VERIFY]`-marked,
+  never auto-published). Search uses Postgres FTS for the heavy text (videos/notes/claims).
 
 ## 4. Technical stack
 
@@ -106,9 +122,13 @@ Properties: exact sheet detection, header validation, upsert (no duplicate impor
 **dry-run mode**, unknown-column logging (never silent discard), preserved workbook IDs,
 import timestamp + source recorded. Two source workbooks are supported:
 
-- **Knowledge Architecture** workbook → 22 module tables (the authoritative seed).
-- **Version 3 Master Architecture** workbook → enriches the 104-week roadmap and
-  pre-populates Content Ideas / Shorts pipeline from its 7-titles-per-week plan. (DL-004)
+- **Knowledge Architecture** workbook → 22 module tables (the authoritative seed). Since
+  DL-009 the Content Ideas / Shorts / Long-Form sheets are merged + transformed into the
+  unified **`videos`** table by a dedicated step (`importVideoSheets`, shared mapping in
+  `video-merge.ts`), reconciled by source external id in `videos.migratedFrom` so re-imports
+  update the migrated rows rather than duplicating them. The legacy tables are no longer written.
+- **Version 3 Master Architecture** workbook → enriches the 104-week roadmap and seeds one
+  `videos` row per title from its 7-titles-per-week plan (formerly Content Ideas + Shorts). (DL-004, DL-009)
 
 See [`WORKBOOK_HEADERS.md`](WORKBOOK_HEADERS.md) for the verified sheet→header inventory the
 validator is built against.

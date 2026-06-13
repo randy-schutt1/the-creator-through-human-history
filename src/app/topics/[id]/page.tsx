@@ -25,7 +25,7 @@ export default async function TopicDetail({
   const topic = await getById("topics", id);
   if (!topic) return notFound();
 
-  const [quran, hadith, notes, timeline, claims, research, ideas, shorts, longform, entities] =
+  const [quran, hadith, notes, timeline, claims, research, videos, entities] =
     await Promise.all([
       listWhere("quranIndex", "topicId", id),
       listWhere("hadithIndex", "topicId", id),
@@ -33,9 +33,7 @@ export default async function TopicDetail({
       listWhere("timeline", "topicId", id),
       listWhere("claims", "topicId", id),
       listWhere("researchQueue", "topicId", id),
-      listWhere("contentIdeas", "topicId", id),
-      listWhere("shorts", "topicId", id),
-      listWhere("longform", "topicId", id),
+      listWhere("videos", "topicId", id),
       listWhereJsonContains("entities", "relatedTopicIds", id),
     ]);
 
@@ -111,7 +109,7 @@ export default async function TopicDetail({
           {tab("Timeline", timeline.length)}
           {tab("Claims", claims.length)}
           {tab("Research", research.length)}
-          {tab("Content", ideas.length + shorts.length + longform.length)}
+          {tab("Content", videos.length)}
           {tab("Entities", entities.length)}
         </TabsList>
 
@@ -181,14 +179,9 @@ export default async function TopicDetail({
             badgeFields={["priority", "status"]} emptyTitle="No open research" />
         </TabsContent>
         <TabsContent value="content">
-          <div className="space-y-4">
-            <RelatedList route="/ideas" rows={ideas} titleField="workingTitle"
-              badgeFields={["contentStatus"]} emptyTitle="No content ideas" />
-            <RelatedList route="/shorts" rows={shorts} titleField="title"
-              badgeFields={["scriptStatus"]} emptyTitle="No shorts" />
-            <RelatedList route="/longform" rows={longform} titleField="workingTitle"
-              badgeFields={["outlineStatus"]} emptyTitle="No long-form" />
-          </div>
+          <RelatedList route="/studio/videos" rows={videos} titleField="title"
+            badgeFields={["format", "stage"]} emptyTitle="No videos"
+            emptyDescription="Plan a short or long-form video for this topic in Studio." />
         </TabsContent>
         <TabsContent value="entities">
           <RelatedList route="/entities" rows={entities} titleField="name" subtitleField="entityType"

@@ -20,6 +20,7 @@ export function Kanban({
   titleField,
   route,
   badgeFields = [],
+  onMove,
 }: {
   module: ModuleKey;
   statusField: string;
@@ -28,6 +29,12 @@ export function Kanban({
   titleField: string;
   route: string;
   badgeFields?: string[];
+  /**
+   * Optional mover. Defaults to saveRecord, which rebuilds the whole record —
+   * fine for full-form modules but DESTRUCTIVE for partial stage moves. Pass a
+   * partial-update mover (e.g. setVideoStage) to update only the status column.
+   */
+  onMove?: (id: string, status: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const router = useRouter();
   const [dragId, setDragId] = React.useState<string | null>(null);
@@ -37,7 +44,9 @@ export function Kanban({
 
   const move = async (id: string, status: string) => {
     setOptimistic((o) => ({ ...o, [id]: status }));
-    const res = await saveRecord(module, id, { [statusField]: status });
+    const res = onMove
+      ? await onMove(id, status)
+      : await saveRecord(module, id, { [statusField]: status });
     if (!res.ok) {
       toast.error(res.error ?? "Could not move card");
       setOptimistic((o) => {
